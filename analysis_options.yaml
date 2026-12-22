@@ -16,6 +16,8 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # The catalogue is its own package, analyzed by `check.dart widgetbook` after its own pub get.
+    - widgetbook/**
     - lib/ui/core/l10n/generated/**
     - lib/data/services/api/generated/**
     - "**/*.g.dart"

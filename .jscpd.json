@@ -1,6 +1,6 @@
 {
   "format": ["dart"],
-  "path": ["lib", "test", "tool"],
+  "path": ["lib", "test", "tool", "widgetbook/lib", "widgetbook/test"],
   "ignore": ["**/generated/**", "**/*.g.dart", "**/*.freezed.dart"],
   "minTokens": 50,
   "threshold": 0,

@@ -43,11 +43,13 @@ final Map<String, Check> checks = {
   'docs': docs,
   'spec': spec,
   'size': size,
+  'widgetbook': widgetbook,
+  'widgetbook-quick': () => widgetbook(build: false),
 };
 
 const groups = {
   'pre-commit': ['format', 'analyze', 'imports', 'secrets'],
-  'pre-push': ['test', 'l10n', 'bundle', 'drift', 'docs'],
+  'pre-push': ['test', 'l10n', 'bundle', 'drift', 'docs', 'widgetbook-quick'],
   'all': [
     'format',
     'analyze',
@@ -58,6 +60,7 @@ const groups = {
     'bundle',
     'drift',
     'docs',
+    'widgetbook',
   ],
 };
 
@@ -371,4 +374,41 @@ Future<String?> size() async {
   }
   if (over.isEmpty) return null;
   return 'Over the ${apkBudget ~/ 1024 ~/ 1024} MB budget: ${over.join(', ')}';
+}
+
+/// The component catalogue (`widgetbook/`, its own package): its packages, the
+/// strict analyzer, its tests (every use-case in every theme, language, text
+/// scale and phone width), and a web build, the same as CI's `widgetbook` job.
+/// [build] false skips the web build (the pre-push group); the build is
+/// deleted afterwards (it is large).
+Future<String?> widgetbook({bool build = true}) async {
+  Future<String?> inside(String command, List<String> args) async {
+    final r = await Process.run(
+      command,
+      args,
+      workingDirectory: 'widgetbook',
+      runInShell: Platform.isWindows,
+    );
+    if (r.exitCode == 0) return null;
+    return [r.stdout, r.stderr].where((s) => '$s'.trim().isNotEmpty).join('\n');
+  }
+
+  final steps = [
+    ['flutter', 'pub', 'get'],
+    ['flutter', 'analyze', '--fatal-infos', '--fatal-warnings'],
+    ['flutter', 'test'],
+    if (build) ['flutter', 'build', 'web', '--release'],
+  ];
+  try {
+    for (final step in steps) {
+      final failed = await inside(step.first, step.sublist(1));
+      if (failed != null) {
+        return 'widgetbook: ${step.join(' ')} failed:\n$failed';
+      }
+    }
+    return null;
+  } finally {
+    final build = Directory('widgetbook/build');
+    if (build.existsSync()) build.deleteSync(recursive: true);
+  }
 }
