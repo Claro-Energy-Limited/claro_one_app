@@ -101,7 +101,13 @@ Future<void> main(List<String> only) async {
       _git(repo, ['add', '-A']);
       final ProcessResult r;
       if (seed.hook == 'pre-commit') {
-        r = await _run(repo, 'git', ['commit', '-q', '-m', 'seeded']);
+        // A commit hook checks the staged change: no CI base here, even in CI.
+        r = await _run(
+          repo,
+          'git',
+          ['commit', '-q', '-m', 'seeded'],
+          env: {'CHECK_BASE': ''},
+        );
       } else {
         _git(repo, ['commit', '-q', '--no-verify', '-m', 'seeded']);
         r = await _run(

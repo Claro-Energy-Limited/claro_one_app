@@ -106,10 +106,17 @@ String git(List<String> args) {
 /// A path with forward slashes, the same on Windows and Linux.
 String slashes(String path) => path.replaceAll(r'\', '/');
 
+/// The base a branch is compared with: CI sets CHECK_BASE; unset or empty
+/// means a local run.
+String? get checkBase {
+  final base = Platform.environment['CHECK_BASE'];
+  return base == null || base.isEmpty ? null : base;
+}
+
 /// The files this branch changes against its base (CI: the pull request's
 /// base; locally: origin/main).
 List<String> changedFiles() {
-  final base = Platform.environment['CHECK_BASE'] ?? 'origin/main';
+  final base = checkBase ?? 'origin/main';
   try {
     final out = git(['diff', '--name-only', '$base...HEAD']);
     return out.split('\n').where((l) => l.isNotEmpty).toList();
@@ -142,7 +149,7 @@ Future<String?> secrets() async {
         'Gitleaks.Gitleaks; macOS: brew install gitleaks; Linux: the release '
         'binary), then commit again.';
   }
-  final base = Platform.environment['CHECK_BASE'];
+  final base = checkBase;
   final scope = base == null
       ? ['--pre-commit', '--staged']
       : ['--log-opts=$base..HEAD'];
