@@ -116,6 +116,17 @@ services  ──►  generated client, drift, platform plug-ins, utils
 | Variables, functions, parameters, **constants** | `lowerCamelCase` (Dart does not use SCREAMING_CAPS) | `maxPhotos`, `recordReceipt()` |
 | Acronyms longer than two letters | written like a word | `ApiClient`, `HttpService`, `UscNumber` |
 | Private | leading underscore | `_outbox` |
+| Constructors | Dart 3.14's form: `const new(...)`, named ones `factory ok(...)` (the analyzer's `unnecessary_type_name_in_constructor`) | `const new({super.key});` |
+
+- **Line length: 80**, Dart's default and very_good_analysis's rule. `dart format lib test` wraps code; wrap
+  comments by hand. Never raise it in `analysis_options.yaml`.
+- **The package is `claroone`** (`import 'package:claroone/...'`, always a package import, never a relative one).
+  The store id is `com.claroenergy.claroone` on Android and iOS, fixed for ever (owner, 22 Dec 2026).
+- **Flutter is pinned** in `pubspec.yaml` (`environment: flutter: 3.50.4`): everyone and CI use that version.
+  Upgrading it is its own pull request.
+- **Material is imported from `package:material_ui/material_ui.dart`** (Flutter 3.50 moved it out of the SDK). Never
+  import `flutter_localizations` without `show`, and build the localizations delegate list by hand
+  ([Flutter's migration note](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)).
 
 ### 4.2 Roles, by suffix
 | Role | Suffix | Example |

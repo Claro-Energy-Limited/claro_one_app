@@ -1,0 +1,10 @@
+# The app's own words (docs/conventions.md 4.4). v2's words arrive in bundle/l10n and are merged here by tool/ (task A1).
+# Generated into a source folder, as Flutter now requires (https://docs.flutter.dev/release/breaking-changes/flutter-generate-i10n-source).
+arb-dir: lib/ui/core/l10n/arb
+template-arb-file: app_en.arb
+output-dir: lib/ui/core/l10n/generated
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+# Any key missing in hi, te or mr is listed here; CI fails if the list is not empty.
+untranslated-messages-file: build/untranslated_messages.json
