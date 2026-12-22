@@ -1,0 +1,27 @@
+# The strictest checks we can hold an AI agent's code to (crm-v2 ADR 20261222-1640, Decision 5).
+# Very Good Ventures' lint set, plus Dart's three strict modes (https://dart.dev/tools/analysis).
+# CI fails on any info, warning or error. Loosening a rule here needs the owner's approval (CODEOWNERS).
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # A missing required parameter or a dropped Future is a bug, not a hint.
+    missing_required_param: error
+    unawaited_futures: error
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - lib/ui/core/l10n/generated/**
+    - lib/data/services/api/generated/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+
+linter:
+  rules:
+    # This is an app, not a published package: doc comments are asked where they help, not on every public member.
+    public_member_api_docs: false

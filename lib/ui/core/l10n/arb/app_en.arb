@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "appTitle": "Claro One",
+  "@appTitle": {
+    "description": "The app's name, shown on the start screen and in the phone's app switcher. Not translated."
+  },
+  "startSignInComingSoon": "Sign-in is coming soon.",
+  "@startSignInComingSoon": {
+    "description": "Start screen, under the app name, until sign-in is built."
+  }
+}

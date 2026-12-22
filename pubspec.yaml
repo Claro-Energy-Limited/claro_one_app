@@ -1,0 +1,28 @@
+name: claroone
+description: "Claro One: the field app of Claro CRM v2, for Android and iOS. A client of v2 only."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+  # One Flutter version for everyone: the developer, the lead and CI (crm-v2 spec 20261222-1645, B1).
+  flutter: 3.50.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  intl: ^0.20.3
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.1.0
+flutter:
+  uses-material-design: true
+  # Translations are generated from the ARB files by gen-l10n (l10n.yaml).
+  generate: true
