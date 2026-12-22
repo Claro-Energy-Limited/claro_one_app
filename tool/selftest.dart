@@ -15,6 +15,8 @@ typedef Seed = ({
   String name,
   String hook,
   String check,
+  // The import rule the output must name, for the imports seeds.
+  String? rule,
   Map<String, String> files,
   bool committed,
 });
@@ -35,6 +37,7 @@ final List<Seed> seeds = [
     name: 'an unformatted file',
     hook: 'pre-commit',
     check: 'format',
+    rule: null,
     files: {'lib/seeded.dart': 'int   seeded( ) {return 1;}\n'},
     committed: false,
   ),
@@ -42,6 +45,7 @@ final List<Seed> seeds = [
     name: 'an analyzer warning',
     hook: 'pre-commit',
     check: 'analyze',
+    rule: null,
     files: {
       'lib/seeded.dart':
           '/// Seeded.\nint seeded() {\n  final unused = 2;\n  return 1;\n}\n',
@@ -52,6 +56,7 @@ final List<Seed> seeds = [
     name: 'a secret pattern',
     hook: 'pre-commit',
     check: 'secrets',
+    rule: null,
     files: {'docs/seeded.txt': 'token: $fakeToken\n'},
     committed: false,
   ),
@@ -59,6 +64,7 @@ final List<Seed> seeds = [
     name: 'a failing test',
     hook: 'pre-push',
     check: 'test',
+    rule: null,
     files: {
       'test/seeded_test.dart':
           "import 'package:flutter_test/flutter_test.dart';\n\n"
@@ -70,9 +76,99 @@ final List<Seed> seeds = [
     name: 'an edit under bundle/',
     hook: 'pre-push',
     check: 'bundle',
+    rule: null,
     // A name of its own, so the seed is a new file even where bundle/ exists.
     files: {'bundle/selftest-seed.txt': 'not from crm-v2\n'},
     committed: true,
+  ),
+  (
+    name: 'a screen importing a service',
+    hook: 'pre-commit',
+    check: 'imports',
+    rule: 'ui-no-services',
+    files: {
+      'lib/ui/seeded/seeded_screen.dart':
+          "import 'package:claroone/data/services/seeded_service.dart';\n",
+      'lib/data/services/seeded_service.dart': '// Seeded.\n',
+    },
+    committed: false,
+  ),
+  (
+    name: 'a screen importing dio',
+    hook: 'pre-commit',
+    check: 'imports',
+    rule: 'ui-no-services',
+    files: {
+      'lib/ui/seeded/seeded_screen.dart': "import 'package:dio/dio.dart';\n",
+    },
+    committed: false,
+  ),
+  (
+    name: 'a screen importing a storage package',
+    hook: 'pre-commit',
+    check: 'imports',
+    rule: 'ui-no-services',
+    files: {
+      'lib/ui/seeded/seeded_screen.dart':
+          "import 'package:shared_preferences/shared_preferences.dart';\n",
+    },
+    committed: false,
+  ),
+  (
+    name: 'the data layer importing a screen',
+    hook: 'pre-commit',
+    check: 'imports',
+    rule: 'data-no-ui',
+    files: {
+      'lib/data/seeded_data.dart':
+          "import 'package:claroone/ui/start/widgets/start_screen.dart';\n",
+    },
+    committed: false,
+  ),
+  (
+    name: 'domain importing the data layer',
+    hook: 'pre-commit',
+    check: 'imports',
+    rule: 'domain-no-data-or-ui',
+    files: {
+      'lib/domain/seeded_domain.dart':
+          "import 'package:claroone/data/seeded_data.dart';\n",
+      'lib/data/seeded_data.dart': '// Seeded.\n',
+    },
+    committed: false,
+  ),
+  (
+    name: 'a feature importing another feature',
+    hook: 'pre-commit',
+    check: 'imports',
+    rule: 'ui-no-cross-feature',
+    files: {
+      'lib/ui/seeded/seeded_screen.dart':
+          "import 'package:claroone/ui/start/widgets/start_screen.dart';\n",
+    },
+    committed: false,
+  ),
+  (
+    name: 'the API client used outside its service',
+    hook: 'pre-commit',
+    check: 'imports',
+    rule: 'api-client-only-in-api-service',
+    files: {
+      'lib/data/repositories/seeded_repository.dart': "import 'package:claroone/data/services/api/generated/seeded_client.dart';\n",
+      'lib/data/services/api/generated/seeded_client.dart': '// Seeded.\n',
+    },
+    committed: false,
+  ),
+  (
+    name: 'an import cycle',
+    hook: 'pre-commit',
+    check: 'imports',
+    rule: 'no-cycles',
+    files: {
+      'lib/utils/seeded_a.dart': "import 'seeded_b.dart';\n",
+      'lib/utils/seeded_b.dart': "import 'seeded_a.dart';\n",
+    },
+    committed: false,
   ),
 ];
 
@@ -119,7 +215,9 @@ Future<void> main(List<String> only) async {
         );
       }
       final out = '${r.stdout}${r.stderr}';
-      final stopped = r.exitCode != 0 && out.contains('FAIL  ${seed.check}');
+      final named = seed.rule == null || out.contains('rule ${seed.rule})');
+      final stopped =
+          r.exitCode != 0 && out.contains('FAIL  ${seed.check}') && named;
       print('${stopped ? 'PASS' : 'FAIL'}  ${seed.hook} stops ${seed.name}');
       if (!stopped) {
         failed += 1;

@@ -38,6 +38,15 @@ jobs:
       - uses: ./.github/actions/setup
       - run: dart run tool/check.dart analyze
 
+  imports:
+    # The layers stay apart: tool/import_rules.yaml (N4, docs/harness/import-rules.md).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart imports
+
   test:
     # Unit, widget and golden tests, the accessibility guidelines, drift migration tests, and the coverage floor.
     runs-on: ubuntu-latest
