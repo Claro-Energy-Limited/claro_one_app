@@ -1,0 +1,47 @@
+---
+title: "The harness: how the checks work"
+status: draft
+owner: Chinmaya Jena
+reviewed: 2026-12-22
+---
+
+# The harness: how the checks work
+
+Guides steer the agent (`AGENTS.md`, `CLAUDE.md`, `docs/conventions.md`, the templates); checks catch its mistakes.
+This page lists the checks: which run on your machine before a commit or push, and which GitHub runs on every pull
+request. Decided in crm-v2 spec 20261222-1645 §5.4.
+
+**How it runs.** Each check is defined once, in `tool/check.dart`. The git hooks in `.githooks/` run it before a
+commit (`pre-commit`) and a push (`pre-push`); `dart run tool/start.dart` installs them after a clone. GitHub runs the
+same checks on every pull request (`.github/workflows/ci.yml`), so skipping a hook only moves the failure to the pull
+request. `dart run tool/selftest.dart` proves each hook stops its seeded defect, in a throwaway copy of the repo.
+Any check by hand: `dart run tool/check.dart <name>`, or `all`.
+
+| Check | On your machine | Required on GitHub | What a failure means |
+|---|---|---|---|
+| Format (`dart format`) | before a commit | yes | a file is not formatted: run `dart format lib test` |
+| Analyzer, strict: no info, warning or error | before a commit (changed files) | yes | fix the code; never add an `ignore` |
+| Unit and widget tests, coverage at least 90% of lines | before a push | yes | a test fails, or new code has no test |
+| Golden tests and accessibility guidelines | before a push | yes | a screen looks different, or a target, label or contrast fails |
+| drift migration tests against the saved schemas | before a push, when `lib/**/database/**` changed | yes | a schema change has no migration, or it would lose stored or queued work |
+| Generated code current; `bundle/` matches its `MANIFEST.json`; no edit under `bundle/` outside v2's bundle pull request | before a push | yes | regenerate (`tool/` will give the command), or undo the edit to `bundle/` and ask the lead |
+| Translations complete in en, hi, te, mr | before a push | yes | add the missing wording |
+| Copied code (jscpd) | – | yes | reuse the existing code instead of copying it |
+| Secrets (gitleaks) | before a commit | yes | remove the secret; if it was ever pushed, tell the owner so it can be revoked |
+| Vulnerable packages (OSV-Scanner on `pubspec.lock`) | – | yes | upgrade the package, or ask the owner |
+| The pull request names a spec; documents have front matter and working links | – | yes | fill in the template; fix the link |
+| Android release build (obfuscated), size within budget (25 MB per ABI for now) | – | yes | the app grew: find what added the size |
+| iOS build (no signing) | – | on merge to `main` and before a release | |
+| End-to-end journeys (Patrol) on an Android emulator | – | on merge to `main` and before a release | |
+| Seeded sync simulation | – | yes, once the sync spec adds it | |
+
+**Review.** The `app-reviewer` agent is not a required check on purpose: its record would change the commit it
+describes. The owner reads it, then approves; a new push clears the approval. See `.claude/agents/app-reviewer.md`.
+
+**Proving the checks.** Each check is proven by a seeded defect it must catch (tasks B3, B4, B6), and the agents by
+two scripted files:
+- [agent-check.md](agent-check.md): does a fresh agent session understand the rules?
+- [reviewer-check.md](reviewer-check.md): does the reviewer catch five seeded defects?
+
+**Never get around a check.** Loosening one (the workflow, the analyzer settings, a limit) needs the owner's approval,
+and the reviewer reports any loosening as a major finding.

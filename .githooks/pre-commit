@@ -1,0 +1,4 @@
+#!/bin/sh
+# Before every commit: format, analyzer and secrets (tool/check.dart; crm-v2 spec 20261222-1645, B3).
+# Installed by `dart run tool/start.dart`. Skipping it (--no-verify) does not help: CI runs the same checks.
+exec dart run tool/check.dart pre-commit

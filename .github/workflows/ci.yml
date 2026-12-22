@@ -1,0 +1,187 @@
+# The gate (crm-v2 spec 20261222-1645 §5.4, task B4). Every job below that runs on a pull request is a required check
+# on `main`: a pull request merges only when all pass and the owner approves. Each check is defined once, in
+# tool/check.dart, which the local git hooks run too. Changing this file needs the owner's approval (CODEOWNERS).
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The base the branch is compared with: the pull request's base, or the commit before a push.
+  CHECK_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart format
+
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart analyze
+
+  test:
+    # Unit, widget and golden tests, the accessibility guidelines, drift migration tests, and the coverage floor.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart test
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-failures
+          path: test/**/failures/
+          if-no-files-found: ignore
+
+  l10n:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart l10n
+
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart bundle
+
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart drift
+
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart docs
+
+  spec:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # Read through the environment, never pasted into the script: a title is text anyone can write.
+      - run: dart run tool/check.dart spec
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/gitleaks
+      - run: dart run tool/check.dart secrets
+
+  harness:
+    # The hooks' self-test: each hook stops its seeded defect (tool/selftest.dart, B3).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/gitleaks
+      - run: dart run tool/selftest.dart
+
+  duplicates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The app's own settings: .jscpd.json (Dart only, generated code left out).
+      - run: npx --yes jscpd@5.4.4 --config .jscpd.json
+
+  vulnerabilities:
+    # Known vulnerabilities in pubspec.lock (OSV-Scanner); fails on any.
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+    with:
+      scan-args: |-
+        --lockfile=pubspec.lock
+
+  android:
+    # The release build, obfuscated, and its size per ABI against the budget. Signed with the debug key here: the
+    # real key lives only in the `release` environment (release.yml).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols -t lib/main_prod.dart
+      - run: dart run tool/check.dart size
+
+  sync-simulation:
+    # The seeded sync simulation (G5). The job exists from day one so it is required from day one; the spec that adds
+    # sync replaces this step with the simulation.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "No sync yet. The spec that adds sync adds its seeded simulation here."
+
+  ios:
+    # On merge to main and before a release only (macOS minutes cost ten times Linux's).
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: flutter build ios --release --no-codesign -t lib/main_prod.dart
+
+  e2e:
+    # Patrol journeys on an Android emulator, on merge to main and before a release. There is no journey yet; the
+    # first spec with one adds Patrol and replaces this step.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          if [ -d integration_test ] && [ -n "$(ls -A integration_test)" ]; then
+            echo "integration_test/ has journeys but this job does not run them yet: add Patrol here." && exit 1
+          fi
+          echo "No journey yet."

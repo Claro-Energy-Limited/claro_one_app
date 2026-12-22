@@ -1,0 +1,4 @@
+#!/bin/sh
+# Before every push: tests with the coverage floor, translations, bundle/, drift and docs (tool/check.dart; B3).
+# Installed by `dart run tool/start.dart`. Skipping it (--no-verify) does not help: CI runs the same checks.
+exec dart run tool/check.dart pre-push

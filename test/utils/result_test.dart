@@ -23,5 +23,13 @@ void main() {
         Error(:final error) => error,
       }, same(cause));
     });
+
+    test('says what it holds, for logs and test failures', () {
+      expect(const Result<int>.ok(3).toString(), 'Result<int>.ok(3)');
+      expect(
+        Result<int>.error(Exception('network down')).toString(),
+        'Result<int>.error(Exception: network down)',
+      );
+    });
   });
 }
