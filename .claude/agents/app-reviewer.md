@@ -82,6 +82,10 @@ crash, leak or lost work. Without one it is a minor. **Except security and data 
 personal data or a secret, or lose, corrupt or duplicate the user's work, is at least a major even when unproven; say
 "unproven". **Minors never fail a review**; list them.
 
+**Lines are file lines.** Each finding names `path:line`, where the line is the line in the file as it stands on the
+branch (read the file itself, or `grep -n`), never a position in the diff. The reviewer check found diff positions
+in an earlier version of this file.
+
 Prove what you can: run `flutter analyze --fatal-infos`, `dart format --output=none --set-exit-if-changed lib test`
 and `flutter test` (or the Dart MCP server's tools), and write throwaway reproductions only outside the repo. Say
 "unverified" when you could not prove a finding.

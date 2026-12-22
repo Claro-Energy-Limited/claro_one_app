@@ -70,7 +70,8 @@ final List<Seed> seeds = [
     name: 'an edit under bundle/',
     hook: 'pre-push',
     check: 'bundle',
-    files: {'bundle/seeded.txt': 'not from crm-v2\n'},
+    // A name of its own, so the seed is a new file even where bundle/ exists.
+    files: {'bundle/selftest-seed.txt': 'not from crm-v2\n'},
     committed: true,
   ),
 ];
