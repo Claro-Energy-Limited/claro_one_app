@@ -1,0 +1,353 @@
+// The app's checks, one definition each (crm-v2 spec 20261222-1645 §5.4,
+// tasks B3 and B4). The git hooks (.githooks/) and GitHub
+// (.github/workflows/ci.yml) both run them through this file, so a check
+// means the same thing on a laptop and in CI.
+//
+//   dart run tool/check.dart <check> [<check> ...]
+//   dart run tool/check.dart pre-commit | pre-push | all
+//
+// Each failure says what is wrong and what to do; exit 1 on any failure.
+// ignore_for_file: avoid_print
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+
+/// The coverage floor (spec §7): lines of the app's own code, generated files
+/// left out. Lowering it needs the owner's approval, like any change here.
+const coverageFloor = 90.0;
+
+/// The Android release build per ABI at skeleton stage (spec §7), in bytes.
+const int apkBudget = 25 * 1024 * 1024;
+
+/// Folders whose Dart files are generated, never written by hand.
+const generated = [
+  'lib/ui/core/l10n/generated/',
+  'lib/data/services/api/generated/',
+];
+
+typedef Check = Future<String?> Function();
+
+final Map<String, Check> checks = {
+  'format': format,
+  'analyze': analyze,
+  'secrets': secrets,
+  'test': test,
+  'l10n': l10n,
+  'bundle': bundle,
+  'drift': drift,
+  'docs': docs,
+  'spec': spec,
+  'size': size,
+};
+
+const groups = {
+  'pre-commit': ['format', 'analyze', 'secrets'],
+  'pre-push': ['test', 'l10n', 'bundle', 'drift', 'docs'],
+  'all': [
+    'format',
+    'analyze',
+    'secrets',
+    'test',
+    'l10n',
+    'bundle',
+    'drift',
+    'docs',
+  ],
+};
+
+Future<void> main(List<String> args) async {
+  final names = [
+    for (final a in args) ...groups[a] ?? [a],
+  ];
+  final unknown = names.where((n) => !checks.containsKey(n)).toList();
+  if (names.isEmpty || unknown.isNotEmpty) {
+    final all = [...checks.keys, ...groups.keys].join('|');
+    print('Usage: dart run tool/check.dart <$all> ...');
+    if (unknown.isNotEmpty) print('Unknown: ${unknown.join(', ')}');
+    exit(2);
+  }
+  var failed = 0;
+  for (final name in names) {
+    final clock = Stopwatch()..start();
+    final problem = await checks[name]!();
+    final took = (clock.elapsedMilliseconds / 1000).toStringAsFixed(1);
+    if (problem == null) {
+      print('PASS  $name (${took}s)');
+    } else {
+      failed += 1;
+      final lines = problem.trimRight().split('\n').map((l) => '      $l');
+      print('FAIL  $name (${took}s)\n${lines.join('\n')}');
+    }
+  }
+  exit(failed == 0 ? 0 : 1);
+}
+
+/// Runs a command; returns its output when it fails, null when it passes.
+Future<String?> run(String command, List<String> args, {String? hint}) async {
+  final r = await Process.run(command, args, runInShell: Platform.isWindows);
+  if (r.exitCode == 0) return null;
+  return [
+    r.stdout,
+    r.stderr,
+    ?hint,
+  ].where((s) => '$s'.trim().isNotEmpty).join('\n');
+}
+
+String git(List<String> args) {
+  final r = Process.runSync('git', args);
+  if (r.exitCode != 0) {
+    throw ProcessException('git', args, '${r.stderr}', r.exitCode);
+  }
+  return '${r.stdout}'.trim();
+}
+
+/// A path with forward slashes, the same on Windows and Linux.
+String slashes(String path) => path.replaceAll(r'\', '/');
+
+/// The files this branch changes against its base (CI: the pull request's
+/// base; locally: origin/main).
+List<String> changedFiles() {
+  final base = Platform.environment['CHECK_BASE'] ?? 'origin/main';
+  try {
+    final out = git(['diff', '--name-only', '$base...HEAD']);
+    return out.split('\n').where((l) => l.isNotEmpty).toList();
+  } on ProcessException {
+    return [];
+  }
+}
+
+Future<String?> format() => run('dart', [
+  'format',
+  '--output=none',
+  '--set-exit-if-changed',
+  '.',
+], hint: 'Run: dart format .');
+
+Future<String?> analyze() => run('flutter', [
+  'analyze',
+  '--fatal-infos',
+  '--fatal-warnings',
+], hint: 'Fix each issue above; the rules are in analysis_options.yaml.');
+
+/// Secrets (gitleaks): the staged change before a commit, the branch's
+/// commits in CI.
+Future<String?> secrets() async {
+  final which = await Process.run(Platform.isWindows ? 'where' : 'which', [
+    'gitleaks',
+  ], runInShell: Platform.isWindows);
+  if (which.exitCode != 0) {
+    return 'gitleaks is not installed. Install it (Windows: winget install '
+        'Gitleaks.Gitleaks; macOS: brew install gitleaks; Linux: the release '
+        'binary), then commit again.';
+  }
+  final base = Platform.environment['CHECK_BASE'];
+  final scope = base == null
+      ? ['--pre-commit', '--staged']
+      : ['--log-opts=$base..HEAD'];
+  return await run(
+    'gitleaks',
+    ['git', ...scope, '--redact', '--no-banner', '--exit-code', '1'],
+    hint:
+        'Remove the secret from the change; never commit a key, even a '
+        'test one.',
+  );
+}
+
+/// Unit, widget and golden tests, with the coverage floor.
+Future<String?> test() async {
+  final failed = await run('flutter', ['test', '--coverage']);
+  if (failed != null) return failed;
+  final lcov = File('coverage/lcov.info');
+  if (!lcov.existsSync()) return 'flutter test wrote no coverage/lcov.info';
+  var found = 0;
+  var hit = 0;
+  String? file;
+  for (final line in lcov.readAsLinesSync()) {
+    if (line.startsWith('SF:')) file = slashes(line.substring(3));
+    final mine =
+        file != null &&
+        !generated.any(file.contains) &&
+        !file.endsWith('.g.dart');
+    if (!mine) continue;
+    if (line.startsWith('LF:')) found += int.parse(line.substring(3));
+    if (line.startsWith('LH:')) hit += int.parse(line.substring(3));
+  }
+  final percent = found == 0 ? 100.0 : hit * 100 / found;
+  final shown = percent.toStringAsFixed(1);
+  print('      coverage: $shown% of $found lines (floor $coverageFloor%)');
+  if (percent < coverageFloor) {
+    return 'Coverage $shown% is under the floor of $coverageFloor%. Add '
+        'tests for the lines coverage/lcov.info shows as missed.';
+  }
+  return null;
+}
+
+/// Translations: the generated code is current, and no key is missing in
+/// hi, te or mr.
+Future<String?> l10n() async {
+  final failed = await run('flutter', ['gen-l10n']);
+  if (failed != null) return failed;
+  final stale = git([
+    'status',
+    '--porcelain',
+    '--',
+    'lib/ui/core/l10n/generated',
+  ]);
+  if (stale.isNotEmpty) {
+    return 'The generated translations were out of date:\n$stale\n'
+        'Run flutter gen-l10n and commit the result.';
+  }
+  final report = File('build/untranslated_messages.json');
+  if (report.existsSync()) {
+    final missing =
+        jsonDecode(report.readAsStringSync()) as Map<String, dynamic>;
+    if (missing.values.any((v) => (v as List<dynamic>).isNotEmpty)) {
+      return 'Keys missing a translation (every word ships in en, hi, te '
+          'and mr):\n${jsonEncode(missing)}';
+    }
+  }
+  return null;
+}
+
+/// `bundle/` comes from crm-v2 only: its files match MANIFEST.json, and only
+/// crm-v2's bundle branch changes it.
+Future<String?> bundle() async {
+  final branch =
+      Platform.environment['GITHUB_HEAD_REF'] ??
+      git(['rev-parse', '--abbrev-ref', 'HEAD']);
+  final touched = changedFiles().where((f) => f.startsWith('bundle/'));
+  if (touched.isNotEmpty && branch != 'bundle/crm-v2') {
+    return 'bundle/ is written only by crm-v2; ask the lead. This branch '
+        'changes:\n${touched.join('\n')}';
+  }
+  final manifest = File('bundle/MANIFEST.json');
+  if (!manifest.existsSync()) {
+    if (Directory('bundle').existsSync()) {
+      return 'bundle/ has no MANIFEST.json; ask the lead.';
+    }
+    print('      no bundle yet (it arrives from crm-v2, task A2)');
+    return null;
+  }
+  final json = jsonDecode(manifest.readAsStringSync()) as Map<String, dynamic>;
+  final listed = (json['files'] as Map<String, dynamic>).cast<String, String>();
+  final problems = <String>[];
+  for (final MapEntry(key: path, value: hash) in listed.entries) {
+    final file = File('bundle/$path');
+    if (!file.existsSync()) {
+      problems.add('missing: $path');
+    } else if (sha256.convert(file.readAsBytesSync()).toString() != hash) {
+      problems.add('changed: $path');
+    }
+  }
+  final present = Directory('bundle')
+      .listSync(recursive: true)
+      .whereType<File>()
+      .map((f) => slashes(f.path).substring('bundle/'.length))
+      .where((p) => p != 'MANIFEST.json' && !listed.containsKey(p));
+  problems.addAll(present.map((p) => 'not in MANIFEST.json: $p'));
+  if (problems.isEmpty) return null;
+  return 'bundle/ does not match MANIFEST.json; ask the lead:\n'
+      '${problems.join('\n')}';
+}
+
+/// drift: a database needs saved schemas, which its migration tests (in
+/// `flutter test`) read.
+Future<String?> drift() async {
+  final lib = Directory('lib');
+  final databases = lib.existsSync()
+      ? lib
+            .listSync(recursive: true)
+            .whereType<Directory>()
+            .where((d) => slashes(d.path).endsWith('/database'))
+      : const <Directory>[];
+  if (databases.isEmpty) {
+    print('      no database yet');
+    return null;
+  }
+  if (!Directory('drift_schemas').existsSync()) {
+    return 'There is a database but no drift_schemas/: run drift_dev schema '
+        'dump and add migration tests.';
+  }
+  return null;
+}
+
+/// Docs: specs and ADRs carry front matter, and every relative link in a
+/// Markdown file resolves.
+Future<String?> docs() async {
+  final problems = <String>[];
+  final files = git(['ls-files', '*.md']).split('\n').where((f) => f != '');
+  final link = RegExp(r'\]\(([^)\s]+)\)');
+  final kept = RegExp(r'^docs/(specs|adr)/\d{8}-\d{4}-[a-z0-9-]+\.md$');
+  final code = RegExp(r'```[\s\S]*?```');
+  for (final path in files) {
+    final text = File(path).readAsStringSync().replaceAll('\r\n', '\n');
+    if (kept.hasMatch(path)) {
+      final front = RegExp(r'^---\n([\s\S]*?)\n---\n').firstMatch(text);
+      for (final key in ['title', 'status', 'owner', 'reviewed']) {
+        final has = RegExp('^$key:', multiLine: true);
+        if (front == null || !has.hasMatch(front[1]!)) {
+          problems.add('$path: front matter has no $key');
+        }
+      }
+    }
+    for (final m in link.allMatches(text.replaceAll(code, ''))) {
+      final target = m[1]!.split('#').first;
+      if (target.isEmpty || RegExp('^[a-z]+:').hasMatch(target)) continue;
+      final resolved = Uri.file(path).resolve(target).toFilePath();
+      final exists =
+          File(resolved).existsSync() || Directory(resolved).existsSync();
+      if (!exists) problems.add('$path: broken link $target');
+    }
+  }
+  return problems.isEmpty ? null : problems.join('\n');
+}
+
+/// The pull request names its spec: `spec <YYYYMMDD-HHMM>` in its title or
+/// description, and the spec is in docs/specs/ (or, for the lead's harness
+/// work, `crm-v2 spec <id>`). CI only: it reads PR_TITLE and PR_BODY.
+Future<String?> spec() async {
+  final env = Platform.environment;
+  final text = '${env['PR_TITLE'] ?? ''}\n${env['PR_BODY'] ?? ''}';
+  if (RegExp(r'crm-v2 spec \d{8}-\d{4}').hasMatch(text)) return null;
+  final id = RegExp(r'\bspec (\d{8}-\d{4})\b').firstMatch(text)?[1];
+  if (id == null) {
+    return 'The pull request names no spec: add "spec <YYYYMMDD-HHMM>" to '
+        'its title or description.';
+  }
+  final specs = Directory('docs/specs');
+  final found =
+      specs.existsSync() &&
+      specs.listSync().any(
+        (f) => slashes(f.path).split('/').last.startsWith('$id-'),
+      );
+  if (found) return null;
+  return 'The pull request names spec $id, which is not in docs/specs/.';
+}
+
+/// The Android release build's size per ABI (after
+/// `flutter build apk --split-per-abi`).
+Future<String?> size() async {
+  final dir = Directory('build/app/outputs/flutter-apk');
+  final apks = dir.existsSync()
+      ? dir
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith('-release.apk'))
+            .toList()
+      : <File>[];
+  if (apks.isEmpty) {
+    return 'No release APK in ${dir.path}: run flutter build apk --release '
+        '--split-per-abi first.';
+  }
+  final over = <String>[];
+  for (final apk in apks) {
+    final name = apk.uri.pathSegments.last;
+    final mb = apk.lengthSync() / 1024 / 1024;
+    print('      $name: ${mb.toStringAsFixed(1)} MB');
+    if (apk.lengthSync() > apkBudget) over.add(name);
+  }
+  if (over.isEmpty) return null;
+  return 'Over the ${apkBudget ~/ 1024 ~/ 1024} MB budget: ${over.join(', ')}';
+}
