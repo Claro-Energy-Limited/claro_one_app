@@ -1,0 +1,8 @@
+# One line ending everywhere, so Windows and Linux CI produce the same files and goldens compare cleanly.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+*.jar binary
+*.bat text eol=crlf

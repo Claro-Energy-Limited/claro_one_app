@@ -1,0 +1,52 @@
+# Flutter and Dart build output
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+*.iml
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Android
+android/.gradle/
+android/local.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/captures/
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/Generated.xcconfig
+ios/Flutter/ephemeral/
+ios/Runner/GeneratedPluginRegistrant.*
+**/xcuserdata/
+
+# Secrets: never in this repo (signing keys and store credentials live in the GitHub "release" environment)
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+key.properties
+android/key.properties
+**/google-services.json
+**/GoogleService-Info.plist
+service-account*.json
+
+# Debug symbols from obfuscated builds (kept as CI artifacts, not in git)
+symbols/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.swp
