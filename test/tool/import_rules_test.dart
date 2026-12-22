@@ -371,6 +371,11 @@ rules:
     why: w
 ''';
 
+    final optional = forbid.replaceFirst(
+      'why: w',
+      'why: w\n    optional: true',
+    );
+
     List<String> run(String yaml, Map<String, String> files) => findViolations(
       seedApp(files),
       ImportRules.parse(yaml),
@@ -394,19 +399,10 @@ rules:
     });
 
     test('an optional rule, for a layer not built yet, may match nothing', () {
-      final optional = forbid.replaceFirst(
-        'why: w',
-        'why: w\n    optional: true',
-      );
-
       expect(run(optional, {'lib/screens/s.dart': ''}), isEmpty);
     });
 
     test('an optional rule still works once its folder exists', () {
-      final optional = forbid.replaceFirst(
-        'why: w',
-        'why: w\n    optional: true',
-      );
       final problems = run(optional, {
         'lib/ui/s.dart': "import 'package:dio/dio.dart';\n",
       });
