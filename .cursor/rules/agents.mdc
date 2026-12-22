@@ -1,0 +1,11 @@
+---
+description: The rules of this repo for every agent. Read AGENTS.md in full before any change.
+alwaysApply: true
+---
+
+Follow `AGENTS.md` at the root of this repo, in full: who uses the app, the app as a client of Claro CRM v2 only,
+the shape of the code, the process (mock-up, spec, tests, code), what every screen needs, security, and the checks
+to run before saying "done". Where each file goes and how it is named: `docs/conventions.md`.
+
+The Flutter team's own rule (`flutter-hot-reload.mdc`, in this folder, copied unchanged with its source in
+`docs/harness/flutter-rules/README.md`) also applies. Where it and `AGENTS.md` differ, `AGENTS.md` wins.
