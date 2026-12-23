@@ -21,6 +21,7 @@ Any check by hand: `dart run tool/check.dart <name>`, or `all`.
 |---|---|---|---|
 | Format (`dart format`) | before a commit | yes | a file is not formatted: run `dart format lib test` |
 | Analyzer, strict: no info, warning or error | before a commit (changed files) | yes | fix the code; never add an `ignore` |
+| Import rules: screens, data, domain and features stay apart, no import cycles ([import-rules.md](import-rules.md)) | before a commit | yes | move the code or the import to the right layer; the message names the rule |
 | Unit and widget tests, coverage at least 90% of lines | before a push | yes | a test fails, or new code has no test |
 | Golden tests and accessibility guidelines | before a push | yes | a screen looks different, or a target, label or contrast fails |
 | drift migration tests against the saved schemas | before a push, when `lib/**/database/**` changed | yes | a schema change has no migration, or it would lose stored or queued work |

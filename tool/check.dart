@@ -14,6 +14,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'import_rules.dart';
+
 /// The coverage floor (spec §7): lines of the app's own code, generated files
 /// left out. Lowering it needs the owner's approval, like any change here.
 const coverageFloor = 90.0;
@@ -32,6 +34,7 @@ typedef Check = Future<String?> Function();
 final Map<String, Check> checks = {
   'format': format,
   'analyze': analyze,
+  'imports': imports,
   'secrets': secrets,
   'test': test,
   'l10n': l10n,
@@ -43,11 +46,12 @@ final Map<String, Check> checks = {
 };
 
 const groups = {
-  'pre-commit': ['format', 'analyze', 'secrets'],
+  'pre-commit': ['format', 'analyze', 'imports', 'secrets'],
   'pre-push': ['test', 'l10n', 'bundle', 'drift', 'docs'],
   'all': [
     'format',
     'analyze',
+    'imports',
     'secrets',
     'test',
     'l10n',
@@ -138,6 +142,14 @@ Future<String?> analyze() => run('flutter', [
   '--fatal-warnings',
 ], hint: 'Fix each issue above; the rules are in analysis_options.yaml.');
 
+/// The layers stay apart: the rules are in tool/import_rules.yaml, the
+/// reasons in docs/harness/import-rules.md.
+Future<String?> imports() async {
+  final rules = ImportRules.parse(File(rulesPath).readAsStringSync());
+  final problems = findViolations(Directory('.'), rules);
+  return problems.isEmpty ? null : problems.join('\n');
+}
+
 /// Secrets (gitleaks): the staged change before a commit, the branch's
 /// commits in CI.
 Future<String?> secrets() async {
@@ -173,8 +185,10 @@ Future<String?> test() async {
   String? file;
   for (final line in lcov.readAsLinesSync()) {
     if (line.startsWith('SF:')) file = slashes(line.substring(3));
+    // Only lib/: tool/ code is tested too, but it is not the app.
     final mine =
         file != null &&
+        file.startsWith('lib/') &&
         !generated.any(file.contains) &&
         !file.endsWith('.g.dart');
     if (!mine) continue;

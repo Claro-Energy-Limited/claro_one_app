@@ -1,0 +1,68 @@
+# The import rules: which layer of the app may import which (crm-v2 spec
+# 20261222-1719 section 5.5, task N4). Read by tool/import_rules.dart, run as
+# `dart run tool/check.dart imports` before every commit and by the `imports`
+# job on every pull request. Why a small script and not a lint package:
+# docs/harness/import-rules.md. Changing a rule needs the owner's approval.
+#
+# Paths are written from the repo root (lib/...). `package:<this app>/...`
+# imports and relative imports are both turned into lib/ paths before the
+# rules look at them. `*` is one folder level, `**` is any depth.
+
+# A forbid rule whose `from` folder holds no file fails the check ("was a
+# folder renamed?"), so a rename cannot switch a rule off quietly. A layer that
+# is not built yet is declared `optional: true`; remove that when it exists.
+
+# Files that nobody writes by hand are not checked as importers.
+ignore:
+  - lib/ui/core/l10n/generated/**
+  - lib/data/services/api/generated/**
+  - "**/*.g.dart"
+  - "**/*.freezed.dart"
+
+rules:
+  - id: ui-no-services
+    type: forbid
+    from: [lib/ui/**]
+    to:
+      - lib/data/services/**
+      - package:dio/**
+      - package:http/**
+      - package:drift*/**
+      - package:sqlite3*/**
+      - package:sqflite*/**
+      - package:shared_preferences/**
+      - package:flutter_secure_storage/**
+    why: screens may not call services, the network or storage packages; go through a repository
+
+  - id: data-no-ui
+    type: forbid
+    optional: true
+    from: [lib/data/**]
+    to: [lib/ui/**]
+    why: the data layer may not know about screens
+
+  - id: domain-no-data-or-ui
+    type: forbid
+    optional: true
+    from: [lib/domain/**]
+    to: [lib/data/**, lib/ui/**]
+    why: domain code may import neither the data layer nor screens
+
+  - id: ui-no-cross-feature
+    type: features
+    # Each folder directly under this one is a feature; folders named in
+    # `shared` may be imported by every feature.
+    under: lib/ui
+    shared: [core]
+    why: a feature may not import another feature; share it through lib/ui/core
+
+  - id: api-client-only-in-api-service
+    type: only-importers
+    # The generated API client (task A2 puts it here).
+    target: [lib/data/services/api/generated/**]
+    importers: [lib/data/services/api/**]
+    why: only lib/data/services/api/ may use the generated API client
+
+  - id: no-cycles
+    type: cycles
+    why: break the cycle by moving what both files need into a third file
