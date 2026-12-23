@@ -1,0 +1,196 @@
+{
+  "ACCOUNT_DEACTIVATED": {
+    "default": "v2IdentityMessagesAccountDeactivated"
+  },
+  "ACCOUNT_SUSPENDED": {
+    "default": "v2IdentityMessagesAccountSuspended"
+  },
+  "ALREADY_BOOTSTRAPPED": {
+    "default": "v2IdentityMessagesAlreadyBootstrapped"
+  },
+  "CONSENT_NOT_NEEDED": {
+    "default": "v2IdentityMessagesConsentNotNeeded"
+  },
+  "CONSENT_REQUIRED": {
+    "default": "v2IdentityMessagesConsentRequired"
+  },
+  "CONTACT_REQUIRED": {
+    "default": "v2IdentityMessagesContactRequired"
+  },
+  "CURSOR_INVALID": {
+    "default": "v2ApiMessagesCursorInvalid"
+  },
+  "DECOY_NEEDS_DRY_RUN": {
+    "default": "v2IdentityMessagesDecoyNeedsDryRun"
+  },
+  "EMAIL_ON_ANOTHER_RECORD": {
+    "default": "v2IdentityMessagesEmailOnAnotherRecord"
+  },
+  "FORBIDDEN": {
+    "default": "v2ApiMessagesForbidden"
+  },
+  "FRESH_SIGN_IN_REQUIRED": {
+    "default": "v2IdentityMessagesFreshSignInRequired"
+  },
+  "GOOGLE_ACCOUNT_MISMATCH": {
+    "default": "v2IdentityMessagesGoogleAccountMismatch"
+  },
+  "GOOGLE_NOT_PERMITTED": {
+    "default": "v2IdentityMessagesGoogleNotPermitted"
+  },
+  "GOOGLE_RATE_LIMITED": {
+    "default": "v2IdentityMessagesGoogleRateLimited"
+  },
+  "IDEMPOTENCY_IN_PROGRESS": {
+    "default": "v2ApiMessagesIdempotencyInProgress"
+  },
+  "IDEMPOTENCY_KEY_MISSING": {
+    "default": "v2ApiMessagesIdempotencyKeyMissing"
+  },
+  "IDEMPOTENCY_KEY_REUSED": {
+    "default": "v2ApiMessagesIdempotencyKeyReused"
+  },
+  "IMMEDIATE_NOT_ALLOWED": {
+    "default": "v2IdentityMessagesImmediateNotAllowed"
+  },
+  "INTERNAL": {
+    "default": "v2ApiMessagesInternal"
+  },
+  "KEY_ALREADY_RETIRED": {
+    "default": "v2IdentityMessagesKeyAlreadyRetired"
+  },
+  "KEY_NOTHING_DUE": {
+    "default": "v2IdentityMessagesKeyNothingDue"
+  },
+  "KEY_NOT_FOUND": {
+    "default": "v2IdentityMessagesKeyNotFound"
+  },
+  "KIND_NEEDS_VERIFIED_PHONE": {
+    "default": "v2IdentityMessagesKindNeedsVerifiedPhone"
+  },
+  "METHOD_NOT_ALLOWED": {
+    "default": "v2ApiMessagesMethodNotAllowed"
+  },
+  "NEEDS_A_PERSON": {
+    "default": "v2IdentityMessagesNeedsAPerson"
+  },
+  "NOTICE_VERSION_STALE": {
+    "default": "v2IdentityMessagesNoticeVersionStale"
+  },
+  "NOT_FOUND": {
+    "default": "v2ApiMessagesNotFound"
+  },
+  "OTP_INVALID_OR_EXPIRED": {
+    "default": "v2IdentityMessagesOtpInvalidOrExpired"
+  },
+  "OTP_RATE_LIMITED": {
+    "default": "v2IdentityMessagesOtpRateLimited"
+  },
+  "PASSWORD_INVALID": {
+    "default": "v2IdentityMessagesPasswordInvalid"
+  },
+  "PASSWORD_LINK_INVALID": {
+    "default": "v2IdentityMessagesPasswordLinkInvalid"
+  },
+  "PASSWORD_NOTHING_TO_DO": {
+    "default": "v2IdentityMessagesPasswordNothingToDo"
+  },
+  "PASSWORD_PHONE_CODE_INVALID": {
+    "default": "v2IdentityMessagesPasswordPhoneCodeInvalid"
+  },
+  "PASSWORD_PHONE_CODE_REQUIRED": {
+    "default": "v2IdentityMessagesPasswordPhoneCodeRequired"
+  },
+  "PASSWORD_RATE_LIMITED": {
+    "default": "v2IdentityMessagesPasswordRateLimited"
+  },
+  "PASSWORD_REFUSED": {
+    "default": "v2IdentityMessagesPasswordRefused"
+  },
+  "PASSWORD_SIGN_IN_NOT_READY": {
+    "default": "v2IdentityMessagesPasswordSignInNotReady"
+  },
+  "PAYLOAD_TOO_LARGE": {
+    "default": "v2ApiMessagesPayloadTooLarge"
+  },
+  "PERSON_ALREADY_DEACTIVATED": {
+    "default": "v2IdentityMessagesPersonAlreadyDeactivated"
+  },
+  "PERSON_ID_TAKEN": {
+    "default": "v2IdentityMessagesPersonIdTaken"
+  },
+  "PERSON_NOT_ACTIVE": {
+    "default": "v2IdentityMessagesPersonNotActive"
+  },
+  "PERSON_NOT_FOUND": {
+    "default": "v2IdentityMessagesPersonNotFound"
+  },
+  "PERSON_NOT_SUSPENDED_OR_DEACTIVATED": {
+    "default": "v2IdentityMessagesPersonNotSuspendedOrDeactivated"
+  },
+  "PERSON_STALE": {
+    "default": "v2IdentityMessagesPersonStale"
+  },
+  "PHONE_ON_ANOTHER_RECORD": {
+    "default": "v2IdentityMessagesPhoneOnAnotherRecord"
+  },
+  "PRODUCT_NOT_FOR_KIND": {
+    "default": "v2IdentityMessagesProductNotForKind"
+  },
+  "REASON_REQUIRED": {
+    "default": "v2IdentityMessagesReasonRequired"
+  },
+  "RECENT_SIGN_IN_REQUIRED": {
+    "default": "v2IdentityMessagesRecentSignInRequired"
+  },
+  "REQUEST_INVALID": {
+    "default": "v2IdentityMessagesRequestInvalid"
+  },
+  "REQUEST_NOT_ALLOWED": {
+    "default": "v2IdentityMessagesRequestNotAllowed"
+  },
+  "REQUEST_NOT_FOUND": {
+    "default": "v2IdentityMessagesRequestNotFound"
+  },
+  "REQUEST_TIMEOUT": {
+    "default": "v2ApiMessagesRequestTimeout",
+    "read": "v2ApiReadMessagesRequestTimeout"
+  },
+  "REVEAL_LIMIT_REACHED": {
+    "default": "v2IdentityMessagesRevealLimitReached"
+  },
+  "SELF_CHANGE_REFUSED": {
+    "default": "v2IdentityMessagesSelfChangeRefused"
+  },
+  "SERVICE_UNAVAILABLE": {
+    "default": "v2ApiMessagesServiceUnavailable",
+    "read": "v2ApiReadMessagesServiceUnavailable"
+  },
+  "SESSION_NOT_YOURS": {
+    "default": "v2IdentityMessagesSessionNotYours"
+  },
+  "SESSION_REQUIRED": {
+    "default": "v2IdentityMessagesSessionRequired"
+  },
+  "SIGN_IN_NOT_PERMITTED": {
+    "default": "v2IdentityMessagesSignInNotPermitted"
+  },
+  "SIGN_IN_UNAVAILABLE": {
+    "default": "v2IdentityMessagesSignInUnavailable"
+  },
+  "SUSPEND_VETOED": {
+    "default": "v2IdentityMessagesSuspendVetoed"
+  },
+  "TOKEN_HASH_REQUIRED": {
+    "default": "v2IdentityMessagesTokenHashRequired"
+  },
+  "UNKNOWN_COMMAND": {
+    "default": "v2ApiMessagesUnknownCommand"
+  },
+  "UNSUPPORTED_MEDIA_TYPE": {
+    "default": "v2ApiMessagesUnsupportedMediaType"
+  },
+  "VALIDATION_FAILED": {
+    "default": "v2ApiMessagesValidationFailed"
+  }
+}

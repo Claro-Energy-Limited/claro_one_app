@@ -1,0 +1,24 @@
+{
+  "bundleVersion": 1,
+  "crmV2Commit": "7943c16",
+  "files": {
+    "contract/app-api.json": "2a316c7155d4b31ddb2cc94838a0b66e7af5cd1b9ef101a189e9cd7b585ab3ae",
+    "contract/error-words.json": "aaf18ea0e8245ec2750f38688b9be11d7e415646c198bac26b47abf66e8481ad",
+    "harness/portable/docs-check.mjs": "e2b69fa1df3c5e1fa1928aacbf45922eda5a89279006c9915a419da49ddd01dc",
+    "harness/portable/guard-bash.mjs": "9fa9bd7d63888e3a4fab753c55ae24fa2469752a612c0efcd9091d9682d825d7",
+    "harness/portable/hook.mjs": "01124ccc78da5c8d1eb9684cd0d112ba0e2236862ed853501760ba14f34a1691",
+    "harness/portable/production-pattern.mjs": "13a439686ce8167ce9e3e4a11d6bb23ca14765cb9ee017d3e92d1f88eb0c11b8",
+    "harness/portable/secret-scan.mjs": "b94cd374ce15fd07f0d2b9e3c03f568ccbe1102c9b27e03fc642c1ce4f37570c",
+    "harness/v2-pieces.json": "d3fd82a20694a152a5dd343d24d65734d573a0b1acb1c0a996e00a1f2a6f5dd6",
+    "l10n/app_en.arb": "cbb53cf69c65bf2e65285fed2ac07086467da4895414e8dbca634d5ab0122a3e",
+    "l10n/app_hi.arb": "916fb1a2e4cb577ccb3bc2519c34c40b3a53d4cb2363a90a14f84d80c24b1fd6",
+    "l10n/app_mr.arb": "7b5b04fd9fc270c71a96430a9071a620607096a47c449169e93339662160d725",
+    "l10n/app_te.arb": "1d09fbeeff6d2b3368578309d2441a5dc5752219278e886a8c40f579d167f29d",
+    "rules/architecture.md": "24a6c496a09b20b23dcab2c98871f738ec5c1125a010e3ab5ac8bdfccb12eb25",
+    "tokens/claro_tokens.dart": "9751a389d22be14a9964f4b7cb716c080b56deca7d42629e81033c09907251a4",
+    "ui/components.json": "f2747a0929ef8985ef60d2501f550273661dd23bf61135fadce903f628d9e106",
+    "ui/modern.md": "91dc6b0df4c0d66385ab0f11cb91197493a17c6696268dbe5a88395517dc0815",
+    "ui/standards.md": "29990f50175dbda9a709fdcaa9d0aedc86297545510cfc02d4d5449e8f13c4c5",
+    "ui/twelve.md": "4526c65c27fda6b5c7bfd80445ddaa419ec80d7554427c646bf629079609706d"
+  }
+}
