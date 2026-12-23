@@ -88,12 +88,17 @@ const flakyTest =
     '  });\n'
     '}\n';
 
+const _startScreen = 'lib/ui/start/widgets/start_screen.dart';
+
 /// What the output of a case must also say, by its name.
 const says = {
   'backup on in the release build': 'backup on',
   'a flaky test, named': 'FLAKY  test/utils/seeded_flaky_test.dart',
   'a feature folder with no page': 'lib/ui/seeded: no architecture page',
   'a v2 piece with no answer': 'no answer for `selftest-new-agent`',
+  'a screen one pixel off its golden':
+      'changed: test/ui/start/widgets/goldens/',
+  '601 more golden images': 'over the limit of 600',
 };
 
 final List<Seed> seeds = [
@@ -194,6 +199,28 @@ final List<Seed> seeds = [
       'test/seeded_test.dart':
           "import 'package:flutter_test/flutter_test.dart';\n\n"
           "void main() {\n  test('seeded', () => expect(1, 2));\n}\n",
+    },
+    committed: true,
+  ),
+  (
+    name: 'a screen one pixel off its golden',
+    hook: 'pre-push',
+    check: 'goldens',
+    rule: null,
+    files: {
+      _startScreen: File(_startScreen)
+          .readAsStringSync()
+          .replaceFirst('height: Space.x2)', 'height: Space.x2 + 1)'),
+    },
+    committed: true,
+  ),
+  (
+    name: '601 more golden images',
+    hook: 'pre-push',
+    check: 'goldens',
+    rule: null,
+    files: {
+      for (var i = 0; i < 601; i++) 'test/seeded/goldens/$i.png': 'seeded',
     },
     committed: true,
   ),

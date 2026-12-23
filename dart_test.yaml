@@ -1,0 +1,4 @@
+# Golden tests carry this tag (alchemist adds it): `tool/check.dart test` leaves
+# them out and `tool/check.dart goldens` runs them.
+tags:
+  golden:
