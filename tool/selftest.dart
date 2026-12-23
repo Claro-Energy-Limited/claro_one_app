@@ -90,12 +90,26 @@ const flakyTest =
 
 /// What the output of a case must also say, by its name.
 const says = {
+  'backup on in the release build': 'backup on',
   'a flaky test, named': 'FLAKY  test/utils/seeded_flaky_test.dart',
   'a feature folder with no page': 'lib/ui/seeded: no architecture page',
   'a v2 piece with no answer': 'no answer for `selftest-new-agent`',
 };
 
 final List<Seed> seeds = [
+  (
+    name: 'backup on in the release build',
+    hook: 'pre-push',
+    check: 'release-security',
+    rule: null,
+    files: {
+      'android/app/src/release/AndroidManifest.xml':
+          '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+          '  <application android:allowBackup="true"/>\n'
+          '</manifest>\n',
+    },
+    committed: true,
+  ),
   (
     name: 'a feature folder with no page',
     hook: 'pre-push',

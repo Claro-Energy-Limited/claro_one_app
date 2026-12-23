@@ -34,7 +34,7 @@ jobs:
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Tag $GITHUB_REF_NAME is not on main."; exit 1; }
       - uses: ./.github/actions/setup
       - name: Every check, as on a pull request
-        run: dart run tool/check.dart format analyze test l10n bundle drift docs
+        run: dart run tool/check.dart format analyze test l10n bundle drift docs release-security
       - name: The upload key, for this job only
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}

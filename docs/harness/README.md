@@ -33,6 +33,8 @@ Any check by hand: `dart run tool/check.dart <name>`, or `all`.
 | Documents have front matter and working links; every feature folder has a page in [docs/architecture/](../architecture/index.html); [the parity list](parity.md) answers every v2 harness piece the bundle names | before a push | yes | fix the link; draw the page; add the line |
 | The pull request names a spec | – | yes | fill in the template |
 | Android release build (obfuscated), size within budget (25 MB per ABI for now) | – | yes | the app grew: find what added the size |
+| [Release-build security](#release-build-security), source (`release-security`): `android/` and `ios/` as written | before a push | yes, in the `android` job; also in `release.yml` before the build | the message names the file and the item: fix it, never the rule |
+| [Release-build security](#release-build-security), built (`release-apk-security`): the release APKs | – | yes, in the `android` job | the message names the APK and the item |
 | iOS build (no signing) | – | on merge to `main` and before a release | |
 | End-to-end journeys (Patrol) on an Android emulator | – | on merge to `main` and before a release | |
 | Seeded sync simulation | – | yes, once the sync spec adds it | |
@@ -48,6 +50,48 @@ folders, a test is not run again either when its path names outbox, sync, migrat
 idempotency, race or concurrency, or its code uses `fakeAsync`, `Timer`, `Stopwatch`, `Future.wait` or opens a drift
 database. Nothing is run again when the run did not finish, a failure is tied to no file, or more than five files
 failed.
+
+## Release-build security
+crm-v2 spec 20261222-1719 section 5.5, task N6. `tool/release_security.dart` holds the rules, and two checks run them:
+- `release-security` reads `android/` and `ios/`: before a push, on every pull request and before a release build.
+- `release-apk-security` reads the built APKs (merged manifest, backup rules, `libapp.so`): in CI's `android` job only.
+
+**The tool: the Android build tools' `aapt2` dump and a small Dart script**, not MobSF.
+- `aapt2 dump` ([aapt2](https://developer.android.com/tools/aapt2#dump)) reads the merged manifest, with what every
+  plug-in added, and the compiled rules file it names. It is on GitHub's Ubuntu runner already; the output format is
+  [`XmlPrinter` in AOSP](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/tools/aapt2/Debug.cpp).
+  The newest build-tools is used, and the check prints its path and version.
+- [mobsfscan](https://github.com/MobSF/mobsfscan) reads source (Java, Kotlin, Swift and others), not a built APK or
+  Dart. The full [MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF) needs its server run beside the job,
+  and reports findings rather than these pass-or-fail items.
+
+**What is checked.**
+- Not debuggable: the manifests and `build.gradle.kts`.
+- Backup: [`allowBackup="false"`](https://developer.android.com/identity/data/autobackup#EnablingAutoBackup) (the default
+  is true). For apps targeting Android 12+ it stops cloud backup, but
+  [on devices from some manufacturers not device-to-device transfer](https://developer.android.com/about/versions/12/behavior-changes-12#backup-restore),
+  so the main manifest must name `@xml/data_extraction_rules`, and that file (in the APK, the file the manifest points
+  to) must exclude every [domain](https://developer.android.com/identity/data/autobackup#include-exclude-android-12) from
+  both cloud backup and device transfer.
+- Overlays (release, debug, profile or other) may not set `dataExtractionRules` or `fullBackupContent`, use
+  `tools:remove` or `tools:replace` on a backup or clear-text setting, or carry a second copy of the rules file.
+- Clear text: [`usesCleartextTraffic="false"`](https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic),
+  and no [network security configuration](https://developer.android.com/privacy-and-security/security-config), which
+  would override it.
+- Components: an exported one needs a permission; an intent filter
+  [exports a component](https://developer.android.com/about/versions/12/behavior-changes-12#exported) that does not say.
+  A provider needs its own `permission`, or both `readPermission` and `writePermission`: Android would also let it
+  inherit the `<application>` permission, which this check does not count. `MainActivity` may carry only the
+  MAIN/LAUNCHER filter; any other (a deep link) is a new way into the app and needs this rule changed.
+- Obfuscation ([`--obfuscate` with `--split-debug-info`](https://docs.flutter.dev/deployment/obfuscate), APKs only):
+  each ABI has its symbol file, and the class name `ClaroOneApp` is not readable in `libapp.so`.
+- iOS `Info.plist`, [App Transport Security](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity):
+  no `NSAllowsArbitraryLoads...` or `NSAllowsLocalNetworking` that is not false; in exception domains, no insecure HTTP
+  loads, no minimum TLS below 1.2 and no forward secrecy switched off (the `NSThirdParty...` spellings too).
+
+**What it does not prove.** The clear-text settings bind the platform's network code, not
+[Dart's own sockets](https://docs.flutter.dev/release/breaking-changes/network-policy-ios-android): the API client must
+use `https` URLs. The iOS build is not inspected, only its `Info.plist`, and the store's `.aab` is not inspected itself.
 
 ## Changing the harness
 The hooks in `.githooks/` are committed as executable (git mode 100755), or Linux and macOS skip them.
