@@ -141,6 +141,16 @@ jobs:
       # The app's own settings: .jscpd.json (Dart only, generated code left out).
       - run: npx --yes jscpd@5.4.4 --config .jscpd.json
 
+  widgetbook:
+    # The component catalogue (widgetbook/, its own package): analyzed, its tests (every use-case in every theme,
+    # language, text scale and phone width), and its web build (spec 20261222-1719, U4).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dart run tool/check.dart widgetbook
+
   vulnerabilities:
     # Known vulnerabilities in pubspec.lock (OSV-Scanner); fails on any.
     permissions:
@@ -151,6 +161,7 @@ jobs:
     with:
       scan-args: |-
         --lockfile=pubspec.lock
+        --lockfile=widgetbook/pubspec.lock
 
   android:
     # The release build, obfuscated, and its size per ABI against the budget. Signed with the debug key here: the

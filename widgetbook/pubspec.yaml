@@ -1,0 +1,27 @@
+name: claroone_widgetbook
+description: "Widgetbook: the Claro One app's component catalogue, the phone's counterpart of v2's Storybook."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+  flutter: 3.50.4
+
+dependencies:
+  # The app itself: the catalogue shows the app's real widgets, theme and words.
+  claroone:
+    path: ../
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.1.0
+  widgetbook: 3.25.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.1.0
+
+flutter:
+  uses-material-design: true

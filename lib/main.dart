@@ -1,6 +1,8 @@
 import 'package:claroone/config/environment.dart';
 import 'package:claroone/routing/router.dart';
+import 'package:claroone/ui/core/l10n/app_l10n.dart';
 import 'package:claroone/ui/core/l10n/generated/app_localizations.dart';
+import 'package:claroone/ui/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,9 +19,10 @@ void bootstrap(Environment environment) {
 
 /// The app: its router, its languages and its theme.
 ///
-/// The theme is Material's default until the Claro tokens arrive in the
-/// contract bundle (crm-v2 spec 20261222-1645, task A1): no colour or size is
-/// defined in the app itself (docs/conventions.md).
+/// The theme comes from [AppTheme], Material's default until the Claro tokens
+/// arrive in the contract bundle (crm-v2 spec 20261222-1719, task U2): no
+/// colour or size is defined in the app itself (docs/conventions.md). Only the
+/// light theme is wired in; dark follows when the owner decides it.
 class ClaroOneApp extends ConsumerWidget {
   const new({super.key, this.locale});
 
@@ -33,15 +36,9 @@ class ClaroOneApp extends ConsumerWidget {
       routerConfig: ref.watch(routerProvider),
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       locale: locale,
-      // Built by hand, as the Flutter 3.50 material_ui migration requires: the
-      // generated list pulls in deprecated copies that miss non-English
-      // languages
-      // (https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui).
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
+      theme: AppTheme.light(),
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appSupportedLocales,
     );
   }
 }
