@@ -19,10 +19,9 @@ void bootstrap(Environment environment) {
 
 /// The app: its router, its languages and its theme.
 ///
-/// The theme comes from [AppTheme], Material's default until the Claro tokens
-/// arrive in the contract bundle (crm-v2 spec 20261222-1719, task U2): no
-/// colour or size is defined in the app itself (docs/conventions.md). Only the
-/// light theme is wired in; dark follows when the owner decides it.
+/// The theme comes from [AppTheme], built from the contract bundle's tokens: no
+/// colour or size is defined in the app itself (docs/conventions.md). Light or
+/// dark follows the phone's own setting (the owner, 2026-12-23).
 class ClaroOneApp extends ConsumerWidget {
   const new({super.key, this.locale});
 
@@ -37,6 +36,8 @@ class ClaroOneApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       locale: locale,
       theme: AppTheme.light(),
+      // No themeMode: its default, ThemeMode.system, follows the phone.
+      darkTheme: AppTheme.dark(),
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: appSupportedLocales,
     );

@@ -22,10 +22,12 @@ Any check by hand: `dart run tool/check.dart <name>`, or `all`.
 | Format (`dart format`) | before a commit | yes | a file is not formatted: run `dart format lib test` |
 | Analyzer, strict: no info, warning or error | before a commit (changed files) | yes | fix the code; never add an `ignore` |
 | Import rules: screens, data, domain and features stay apart, no import cycles ([import-rules.md](import-rules.md)) | before a commit | yes | move the code or the import to the right layer; the message names the rule |
+| No literals: colours, sizes, fonts and durations in `lib/ui` come from the theme (`tool/literal_rules.dart`) | before a commit | yes | use the theme: `Space.x2`, `Theme.of(context)`, `ClaroMotion.x.durationFor(context)` |
 | Unit and widget tests, coverage at least 90% of lines ([flaky tests](#flaky-tests)) | before a push | yes | a test fails, or new code has no test |
 | Golden tests and accessibility guidelines | before a push | yes | a screen looks different, or a target, label or contrast fails |
 | drift migration tests against the saved schemas | before a push, when `lib/**/database/**` changed | yes | a schema change has no migration, or it would lose stored or queued work |
-| Generated code current; `bundle/` matches its `MANIFEST.json`; no edit under `bundle/` outside v2's bundle pull request | before a push | yes | regenerate (`tool/` will give the command), or undo the edit to `bundle/` and ask the lead |
+| `bundle/` matches its `MANIFEST.json`; no edit under `bundle/` outside v2's bundle pull request | before a push | yes | undo the edit to `bundle/` and ask the lead |
+| Generated copies current: `lib/**/generated/` equals what `dart run tool/generate.dart` writes from `bundle/` (a test, so it runs with the tests) | before a push | yes | run `dart run tool/generate.dart` and commit the copy. When v2's bundle pull request changes the tokens, the lead runs it on the `bundle/crm-v2` branch after the export and pushes the copy to the same pull request |
 | Translations complete in en, hi, te, mr | before a push | yes | add the missing wording |
 | Copied code (jscpd) | – | yes | reuse the existing code instead of copying it |
 | Secrets (gitleaks) | before a commit | yes | remove the secret; if it was ever pushed, tell the owner so it can be revoked |

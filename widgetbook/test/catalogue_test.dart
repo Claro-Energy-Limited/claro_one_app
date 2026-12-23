@@ -104,6 +104,7 @@ String route(Entry entry, Setting setting) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final entries = useCases(directories);
 
   test('the catalogue has the start screen and every use-case is named', () {
@@ -128,6 +129,16 @@ void main() {
       'locale',
       'text-scale',
     ]);
+  });
+
+  test('the themes name fonts that this package bundles', () async {
+    final manifest = await rootBundle.loadString('FontManifest.json');
+    for (final theme in themes) {
+      final style = theme.data.textTheme.bodyMedium!;
+      for (final family in [style.fontFamily!, ...style.fontFamilyFallback!]) {
+        expect(manifest, contains('"family":"$family"'), reason: theme.name);
+      }
+    }
   });
 
   test('the Flutter version is pinned the same as the root app', () {

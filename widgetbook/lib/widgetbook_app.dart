@@ -5,10 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 /// The catalogue's themes: the app's own (`AppTheme`), so a widget looks here
-/// as it does in the app.
+/// as it does in the app. The app's fonts reach this package under its name.
 final themes = <WidgetbookTheme<ThemeData>>[
-  WidgetbookTheme(name: 'Light', data: AppTheme.light()),
-  WidgetbookTheme(name: 'Dark', data: AppTheme.dark()),
+  WidgetbookTheme(
+    name: 'Light',
+    data: AppTheme.light(fontPackage: 'claroone'),
+  ),
+  WidgetbookTheme(
+    name: 'Dark',
+    data: AppTheme.dark(fontPackage: 'claroone'),
+  ),
 ];
 
 /// The app's real languages (`lib/ui/core/l10n/app_l10n.dart`, the same list
