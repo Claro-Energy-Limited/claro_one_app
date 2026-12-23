@@ -1,0 +1,479 @@
+{
+  "components": {
+    "account-menu": [
+      "Closed",
+      "Open",
+      "NoRoleYet",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "app-shell": [
+      "Laptop",
+      "MenuClosed",
+      "MenuClosedByKey",
+      "OnlyProjects",
+      "Night",
+      "IconRail",
+      "Phone375",
+      "DrawerOpen",
+      "AccountOpen",
+      "SkipLinkFocused",
+      "Dark",
+      "DarkClosed",
+      "LongTelugu",
+      "Phone375LongTelugu"
+    ],
+    "auth-page": [
+      "Morning",
+      "Evening",
+      "Night",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "avatar": [
+      "TwoWords",
+      "OneWord",
+      "Suspended",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "button": [
+      "Primary",
+      "Secondary",
+      "Ghost",
+      "Destructive",
+      "WithIcon",
+      "Loading",
+      "DisabledWithReason",
+      "Sizes",
+      "Dark",
+      "LongTelugu",
+      "Phone375"
+    ],
+    "checkbox": [
+      "Unchecked",
+      "Checked",
+      "WithHint",
+      "Disabled",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "choice-cards": [
+      "NothingChosen",
+      "Chosen",
+      "WithError",
+      "Many",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "code-input": [
+      "Empty",
+      "Half",
+      "Checking",
+      "Refused",
+      "LongTeluguLabel",
+      "Dark",
+      "Phone375"
+    ],
+    "command-menu": [
+      "Open",
+      "Typed",
+      "NothingFound",
+      "SecondRowChosen",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "confirm-dialog": [
+      "Destructive",
+      "NotDestructive",
+      "Busy",
+      "Refused",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "data-table": [
+      "LastPage",
+      "Loading",
+      "Refreshing",
+      "MoreToLoad",
+      "LoadingMore",
+      "EmptyNoReach",
+      "EmptyNoMatch",
+      "Failed",
+      "Linked",
+      "LongTelugu",
+      "Dark",
+      "Phone375",
+      "Phone375LongTelugu",
+      "Phone375Loading",
+      "Phone375Empty",
+      "Tablet768",
+      "WithDetail",
+      "Tablet768WithDetail",
+      "Phone375WithDetail"
+    ],
+    "daylight-line": [
+      "Morning",
+      "JustRisen",
+      "LastLight",
+      "Night",
+      "BeforeDawn",
+      "LongWords",
+      "Dark",
+      "Phone375"
+    ],
+    "dialog": [
+      "Form",
+      "Small",
+      "Saving",
+      "LongContent",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "empty-state": [
+      "NoReach",
+      "NoMatch",
+      "NotChecked",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "error-notice": [
+      "Failed",
+      "Retrying",
+      "WithoutRequestId",
+      "WithoutRetry",
+      "LongTelugu",
+      "Dark",
+      "Phone375",
+      "CompactInRail",
+      "CompactInDrawer"
+    ],
+    "filter-bar": [
+      "NoneActive",
+      "SomeActive",
+      "FilterBarLongTelugu",
+      "FilterBarDark",
+      "Phone375",
+      "SheetOpen"
+    ],
+    "input": [
+      "Empty",
+      "WithIcon",
+      "WithValue",
+      "Invalid",
+      "Disabled",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "key-value-strip": [
+      "Identity",
+      "LongTelugu",
+      "WithListOfNames",
+      "Dark",
+      "Phone375"
+    ],
+    "menu": [
+      "Closed",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "multi-select": [
+      "Empty",
+      "Chosen",
+      "WithError",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "page-header": [
+      "List",
+      "Record",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "password-input": [
+      "Empty",
+      "WithValue",
+      "WithForgotLink",
+      "NewPasswordBar",
+      "NewPasswordLongEnough",
+      "Invalid",
+      "Disabled",
+      "Dark",
+      "Phone375"
+    ],
+    "radio-group": [
+      "TwoChoices",
+      "NothingChosen",
+      "WithHints",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "search-picker": [
+      "Empty",
+      "Matches",
+      "Loading",
+      "Failed",
+      "Chosen",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "segmented-control": [
+      "First",
+      "Second",
+      "Three",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "select": [
+      "AnyState",
+      "Chosen",
+      "Disabled",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "setup-path": [
+      "OneLeft",
+      "Ready",
+      "NotNeededYet",
+      "LookOnly",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "side-panel": [
+      "Form",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "skeleton": [
+      "Blocks",
+      "InlineSpinner",
+      "Dark",
+      "Phone375"
+    ],
+    "status-pill": [
+      "Tones",
+      "Dark",
+      "LongTelugu",
+      "Phone375"
+    ],
+    "steps": [
+      "First",
+      "Middle",
+      "Last",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "sun-path": [
+      "Morning",
+      "JustRisen",
+      "Midsummer",
+      "Night",
+      "Dark",
+      "Phone375"
+    ],
+    "switch": [
+      "Off",
+      "On",
+      "Busy",
+      "Disabled",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "tabs": [
+      "FirstTab",
+      "LastTab",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "toast": [
+      "Worked",
+      "WithAction",
+      "LongTelugu",
+      "Dark",
+      "Phone375"
+    ],
+    "tooltip": [
+      "TruncatedValue",
+      "DisabledReason",
+      "Dark",
+      "Phone375"
+    ]
+  },
+  "field": [
+    {
+      "file": "button",
+      "widget": "ClaroButton",
+      "required": [
+        "Primary",
+        "Secondary",
+        "Ghost",
+        "Destructive",
+        "Loading",
+        "DisabledWithReason"
+      ]
+    },
+    {
+      "file": "input",
+      "widget": "ClaroInput",
+      "required": [
+        "Empty",
+        "WithValue",
+        "Invalid",
+        "Disabled"
+      ]
+    },
+    {
+      "file": "select",
+      "widget": "ClaroSelect",
+      "required": [
+        "AnyState",
+        "Chosen",
+        "Disabled"
+      ]
+    },
+    {
+      "file": "checkbox",
+      "widget": "ClaroCheckbox",
+      "required": [
+        "Unchecked",
+        "Checked",
+        "WithHint",
+        "Disabled"
+      ]
+    },
+    {
+      "file": "radio-group",
+      "widget": "ClaroRadioGroup",
+      "required": [
+        "TwoChoices",
+        "NothingChosen",
+        "WithHints"
+      ]
+    },
+    {
+      "file": "switch",
+      "widget": "ClaroSwitch",
+      "required": [
+        "Off",
+        "On",
+        "Busy",
+        "Disabled"
+      ]
+    },
+    {
+      "file": "status-pill",
+      "widget": "ClaroStatusPill",
+      "required": [
+        "Tones"
+      ]
+    },
+    {
+      "file": "toast",
+      "widget": "ClaroToast",
+      "required": [
+        "Worked",
+        "WithAction"
+      ]
+    },
+    {
+      "file": "empty-state",
+      "widget": "ClaroEmptyState",
+      "required": [
+        "NoReach",
+        "NoMatch",
+        "NotChecked"
+      ]
+    },
+    {
+      "file": "error-notice",
+      "widget": "ClaroErrorNotice",
+      "required": [
+        "Failed",
+        "Retrying",
+        "WithoutRequestId",
+        "WithoutRetry"
+      ]
+    },
+    {
+      "file": "skeleton",
+      "widget": "ClaroSkeleton",
+      "required": [
+        "Blocks"
+      ]
+    },
+    {
+      "file": "skeleton",
+      "widget": "ClaroSpinner",
+      "required": [
+        "InlineSpinner"
+      ]
+    },
+    {
+      "file": "confirm-dialog",
+      "widget": "ClaroConfirmDialog",
+      "required": [
+        "Destructive",
+        "NotDestructive",
+        "Busy",
+        "Refused"
+      ]
+    },
+    {
+      "file": "steps",
+      "widget": "ClaroSteps",
+      "required": [
+        "First",
+        "Middle",
+        "Last"
+      ]
+    },
+    {
+      "file": "key-value-strip",
+      "widget": "ClaroKeyValueStrip",
+      "required": [
+        "Identity",
+        "WithListOfNames"
+      ]
+    },
+    {
+      "file": "segmented-control",
+      "widget": "ClaroSegmentedControl",
+      "required": [
+        "First",
+        "Second"
+      ]
+    },
+    {
+      "file": "code-input",
+      "widget": "ClaroCodeInput",
+      "required": [
+        "Empty",
+        "Half",
+        "Checking",
+        "Refused"
+      ]
+    }
+  ]
+}

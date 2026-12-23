@@ -122,6 +122,7 @@ The scripts of `package.json`.
 | `bench:jobs` | not needed: times a v2 server module; the app's speed is measured on a phone (task N8) |
 | `bench:journeys` | not needed: times a v2 server module; the app's speed is measured on a phone (task N8) |
 | `bench:notifications` | not needed: times a v2 server module; the app's speed is measured on a phone (task N8) |
+| `bench:notifications-caps` | not needed: times a v2 server module; the app's speed is measured on a phone (task N8) |
 | `bench:numbers` | not needed: times a v2 server module; the app's speed is measured on a phone (task N8) |
 | `bench:places` | not needed: times a v2 server module; the app's speed is measured on a phone (task N8) |
 | `bench:projects` | not needed: times a v2 server module; the app's speed is measured on a phone (task N8) |
@@ -149,6 +150,7 @@ The scripts of `package.json`.
 | `jobs:migration` | not needed: v2's server has this; the app has no server |
 | `lint` | `tool/check.dart analyze` |
 | `lint:sql` | not needed: no SQL of the server's kind; `tool/check.dart drift` only checks that `drift_schemas/` exists beside a database; migration tests come with the first database task |
+| `notifications:capture-sms` | not needed: v2's server sends the messages and captures them for its own tests; the app sends none |
 | `plan:status` | planned, task N1 |
 | `scan:code` | `tool/check.dart release-security`, with the analyzer |
 | `scan:deps` | `OSV-Scanner` on `pubspec.lock` (CI job `vulnerabilities`) |
