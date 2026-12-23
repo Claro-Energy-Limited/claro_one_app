@@ -16,6 +16,7 @@ import 'package:crypto/crypto.dart';
 
 import 'flakes.dart';
 import 'import_rules.dart';
+import 'release_security.dart';
 
 /// The coverage floor (spec §7): lines of the app's own code, generated files
 /// left out. Lowering it needs the owner's approval, like any change here.
@@ -44,13 +45,23 @@ final Map<String, Check> checks = {
   'docs': docs,
   'spec': spec,
   'size': size,
+  'release-security': releaseSecurity,
+  'release-apk-security': releaseApkSecurity,
   'widgetbook': widgetbook,
   'widgetbook-quick': () => widgetbook(build: false),
 };
 
 const groups = {
   'pre-commit': ['format', 'analyze', 'imports', 'secrets'],
-  'pre-push': ['test', 'l10n', 'bundle', 'drift', 'docs', 'widgetbook-quick'],
+  'pre-push': [
+    'test',
+    'l10n',
+    'bundle',
+    'drift',
+    'docs',
+    'release-security',
+    'widgetbook-quick',
+  ],
   'all': [
     'format',
     'analyze',
@@ -61,6 +72,7 @@ const groups = {
     'bundle',
     'drift',
     'docs',
+    'release-security',
     'widgetbook',
   ],
 };
@@ -580,19 +592,25 @@ Future<String?> spec() async {
   return 'The pull request names spec $id, which is not in docs/specs/.';
 }
 
+/// The APKs of `flutter build apk --release`.
+const apkFolder = 'build/app/outputs/flutter-apk';
+
+List<File> releaseApks() {
+  final dir = Directory(apkFolder);
+  if (!dir.existsSync()) return [];
+  return dir
+      .listSync()
+      .whereType<File>()
+      .where((f) => f.path.endsWith('-release.apk'))
+      .toList();
+}
+
 /// The Android release build's size per ABI (after
 /// `flutter build apk --split-per-abi`).
 Future<String?> size() async {
-  final dir = Directory('build/app/outputs/flutter-apk');
-  final apks = dir.existsSync()
-      ? dir
-            .listSync()
-            .whereType<File>()
-            .where((f) => f.path.endsWith('-release.apk'))
-            .toList()
-      : <File>[];
+  final apks = releaseApks();
   if (apks.isEmpty) {
-    return 'No release APK in ${dir.path}: run flutter build apk --release '
+    return 'No release APK in $apkFolder: run flutter build apk --release '
         '--split-per-abi first.';
   }
   final over = <String>[];
@@ -604,6 +622,200 @@ Future<String?> size() async {
   }
   if (over.isEmpty) return null;
   return 'Over the ${apkBudget ~/ 1024 ~/ 1024} MB budget: ${over.join(', ')}';
+}
+
+/// Release-build security, the source side: android/ and ios/ as written
+/// (tool/release_security.dart). It never reads an APK.
+Future<String?> releaseSecurity() async {
+  final problems = sourceSecurityProblems(Directory.current);
+  return problems.isEmpty ? null : problems.join('\n');
+}
+
+/// Release-build security, the built side. CI only (the `android` job, after
+/// the build): a laptop builds no release APK, and a left-over one says nothing
+/// about the code being pushed.
+Future<String?> releaseApkSecurity() async {
+  final apks = releaseApks();
+  if (apks.isEmpty) {
+    return 'No release APK in $apkFolder to check. CI builds it first; on a '
+        'laptop run release-security.';
+  }
+  final problems = await apkSecurityProblems(apks);
+  return problems.isEmpty ? null : problems.join('\n');
+}
+
+/// The source side. Backup and clear text are locked in every build type's
+/// folder; the other rules skip debug and profile, which are never released.
+List<String> sourceSecurityProblems(Directory root) {
+  const src = 'android/app/src';
+  const main = '$src/main';
+  const manifest = '$main/AndroidManifest.xml';
+  const rules = '$main/res/xml/data_extraction_rules.xml';
+  const gradle = 'android/app/build.gradle.kts';
+  const plist = 'ios/Runner/Info.plist';
+  final problems = <String>[];
+  String? read(String path) {
+    final file = File('${root.path}/$path');
+    if (file.existsSync()) return file.readAsStringSync();
+    problems.add('$path: missing.');
+    return null;
+  }
+
+  if (read(manifest) case final text?) {
+    final document = parseXml(text);
+    problems.addAll(manifestProblems(document, where: manifest, whole: true));
+    final named = extractionRulesOf(document);
+    if (named != null && named != rulesReference) {
+      problems.add(
+        '$manifest: backup on? android:dataExtractionRules must be '
+        '"$rulesReference", the file this check reads.',
+      );
+    }
+  }
+  final sources = Directory('${root.path}/$src');
+  final files = sources.existsSync()
+      ? [
+          for (final f in sources.listSync(recursive: true).whereType<File>())
+            slashes(f.path).substring(root.path.length + 1),
+        ]
+      : <String>[];
+  for (final path in files..sort()) {
+    final set = path.split('/')[3];
+    if (path.endsWith('/data_extraction_rules.xml') && path != rules) {
+      problems.add(
+        '$path: backup on? A second copy of the rules replaces the checked '
+        'one. Remove it.',
+      );
+    }
+    if (set == 'main' || path != '$src/$set/AndroidManifest.xml') continue;
+    final document = parseXml(File('${root.path}/$path').readAsStringSync());
+    problems.addAll(overlayProblems(document, where: path));
+    if (set == 'debug' || set == 'profile') continue;
+    problems.addAll(manifestProblems(document, where: path, whole: false));
+  }
+  if (read(rules) case final text?) {
+    problems.addAll(extractionRulesProblems(parseXml(text), where: rules));
+  }
+  if (read(gradle) case final text?) {
+    problems.addAll(gradleProblems(text, where: gradle));
+  }
+  if (read(plist) case final text?) {
+    problems.addAll(plistProblems(text, where: plist));
+  }
+  if (read('lib/main.dart') case final text?) {
+    problems.addAll(markerProblems(text));
+  }
+  return problems;
+}
+
+/// Runs a program; null when it is not there to run.
+Future<ProcessResult?> tryRun(
+  String program,
+  List<String> args, {
+  Encoding? stdoutEncoding = systemEncoding,
+}) async {
+  try {
+    return await Process.run(program, args, stdoutEncoding: stdoutEncoding);
+  } on ProcessException {
+    return null;
+  }
+}
+
+/// The built side: the merged manifest, which holds what every plug-in added,
+/// and the backup rules it names, read with the newest `aapt2`; and each
+/// libapp.so, read with `unzip`.
+Future<List<String>> apkSecurityProblems(List<File> apks) async {
+  final aapt2 = findAapt2(Platform.environment);
+  if (aapt2 == null) {
+    return ['No aapt2 under ANDROID_HOME/build-tools, so no APK was checked.'];
+  }
+  final version = await tryRun(aapt2, ['version']);
+  if (version == null || await tryRun('unzip', ['-v']) == null) {
+    return ['aapt2 or unzip cannot be run, so no APK was checked.'];
+  }
+  print('      $aapt2: ${'${version.stdout}${version.stderr}'.trim()}');
+  final folder = Directory('build/symbols');
+  final symbols = {
+    if (folder.existsSync())
+      for (final f in folder.listSync()) slashes(f.path).split('/').last,
+  };
+  final library = RegExp(r'^lib/([^/]+)/libapp\.so\r?$', multiLine: true);
+  final problems = <String>[];
+  for (final apk in apks) {
+    final where = apk.uri.pathSegments.last;
+
+    /// The output of `aapt2 dump ...` on this APK, or null and a problem.
+    Future<String?> dump(List<String> what) async {
+      final r = await Process.run(aapt2, ['dump', ...what, apk.path]);
+      if (r.exitCode == 0) return '${r.stdout}';
+      problems.add('$where: aapt2 dump ${what.join(' ')} failed:\n${r.stderr}');
+      return null;
+    }
+
+    final manifest = await dump(['xmltree', '--file', 'AndroidManifest.xml']);
+    if (manifest != null) {
+      final document = parseDump(manifest);
+      problems.addAll(manifestProblems(document, where: where, whole: true));
+      final named = extractionRulesOf(document);
+      final table = named == null ? null : await dump(['resources']);
+      if (table != null) {
+        final files = resourceFiles(table, named!);
+        if (files.isEmpty) {
+          problems.add('$where: backup on? No file found for rules $named.');
+        }
+        for (final file in files) {
+          final tree = await dump(['xmltree', '--file', file]);
+          if (tree == null) continue;
+          problems.addAll(
+            extractionRulesProblems(parseDump(tree), where: '$where $file'),
+          );
+        }
+      }
+    }
+    final list = await Process.run('unzip', ['-Z1', apk.path]);
+    final found = library.allMatches('${list.stdout}').toList();
+    if (found.isEmpty) {
+      problems.add('$where: code obfuscated? No lib/<abi>/libapp.so found.');
+    }
+    for (final m in found) {
+      final bytes = await Process.run('unzip', [
+        '-p',
+        apk.path,
+        m[0]!.trim(),
+      ], stdoutEncoding: null);
+      problems.addAll(
+        obfuscationProblems(
+          where: where,
+          abi: m[1]!,
+          library: bytes.stdout as List<int>,
+          symbols: symbols,
+        ),
+      );
+    }
+  }
+  return problems;
+}
+
+/// The newest build-tools' `aapt2` in the Android SDK, or null.
+String? findAapt2(Map<String, String> environment) {
+  final sdk = environment['ANDROID_HOME'] ?? environment['ANDROID_SDK_ROOT'];
+  final tools = Directory('$sdk/build-tools');
+  if (sdk == null || !tools.existsSync()) return null;
+  int weight(String path) =>
+      slashes(path)
+          .split('/')
+          .last
+          .split(RegExp(r'\D+'))
+          .take(3)
+          .fold(0, (sum, part) => sum * 1000 + (int.tryParse(part) ?? 0));
+  final versions = tools.listSync().whereType<Directory>().toList()
+    ..sort((a, b) => weight(b.path).compareTo(weight(a.path)));
+  final name = Platform.isWindows ? 'aapt2.exe' : 'aapt2';
+  for (final version in versions) {
+    final tool = File('${version.path}/$name');
+    if (tool.existsSync()) return tool.path;
+  }
+  return null;
 }
 
 /// The component catalogue (`widgetbook/`, its own package): its packages, the

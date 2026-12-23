@@ -48,7 +48,7 @@ The files of `scripts/harness/` in v2.
 | `run-checks.mjs` | `tool/check.dart` (GitHub runs it on the exact code merged, so no stamp) |
 | `scale-tests.mjs` | not needed: the app has no server-sized load tests; speed is measured on a phone (task N8) |
 | `scan-secrets.test.mjs` | `tool/selftest.dart`: its secrets seeds |
-| `scan-verify.mjs` | planned, task N6: the release-build security check, with the analyzer |
+| `scan-verify.mjs` | `tool/check.dart release-security`, with the analyzer |
 | `secret-scan.mjs` | `tool/check.dart secrets` (gitleaks) |
 | `selftest-gate.mjs` | `tool/selftest.dart` |
 | `selftest-leftovers.mjs` | not needed: the app has no test database to clean |
@@ -62,6 +62,9 @@ The files of `scripts/harness/` in v2.
 | `test-servers-check.mjs` | not needed: the app's tests start no database server |
 | `tree-stamp.mjs` | not needed: GitHub checks the merge result itself |
 | `verify-commits.mjs` | `tool/check.dart spec` and the required checks on the merge result |
+
+`scan:code` follow-up, not built: the store's `.aab` is not inspected itself. `release.yml` runs the source-side
+check before it builds it; reading the `.aab` needs Google's `bundletool`.
 
 ## Claude hooks
 `Event:script` of `.claude/settings.json`.
@@ -147,7 +150,7 @@ The scripts of `package.json`.
 | `lint` | `tool/check.dart analyze` |
 | `lint:sql` | not needed: no SQL of the server's kind; `tool/check.dart drift` only checks that `drift_schemas/` exists beside a database; migration tests come with the first database task |
 | `plan:status` | planned, task N1 |
-| `scan:code` | planned, task N6: the release-build security check, with the analyzer |
+| `scan:code` | `tool/check.dart release-security`, with the analyzer |
 | `scan:deps` | `OSV-Scanner` on `pubspec.lock` (CI job `vulnerabilities`) |
 | `scan:secrets` | `tool/check.dart secrets` |
 | `session:start` | `dart run tool/start.dart` (task N3 adds the rest) |
