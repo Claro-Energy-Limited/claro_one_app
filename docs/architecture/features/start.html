@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature: start</title>
+<link rel="stylesheet" href="../assets/architecture.css">
+<script src="../assets/architecture.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand"><b>Claro</b> One · architecture</span>
+  <nav>
+    <a href="../index.html">System</a>
+    <a href="start.html" aria-current="page">Feature: start</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Feature: start</h1>
+  <p class="lede">The first screen. It says the app's name and that sign-in comes next.</p>
+
+  <section class="panel">
+    <h2>1 · Where it sits</h2>
+    <p class="caption">Sign-in replaces it when it is built.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  P["The person opens the app"]:::built --> S["Start"]:::built
+  S -.-> I["Sign in"]:::later
+  classDef built fill:#e0312b24,stroke:#e0312b;
+  classDef later fill:transparent,stroke:#9a9aa8,stroke-dasharray:4 3;
+    </pre></div>
+  </section>
+
+  <section class="panel">
+    <h2>2 · Who uses it</h2>
+    <p class="caption">Anyone with the app, on their phone, in Telugu, Hindi, Marathi or English.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  W["Installer, crew,<br/>field staff, engineer"] --> PH["Android or iPhone"] --> S["Start screen"]:::built
+  classDef built fill:#e0312b24,stroke:#e0312b;
+  classDef later fill:transparent,stroke:#9a9aa8,stroke-dasharray:4 3;
+    </pre></div>
+  </section>
+
+  <section class="panel">
+    <h2>3 · Layers</h2>
+    <p class="caption">A screen only: it holds no state, so it has no view model.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart TB
+  R["Router: /"]:::built --> S["StartScreen"]:::built
+  S --> W["Words from the translation files"]:::built
+  S --> T["Theme"]:::built
+  classDef built fill:#e0312b24,stroke:#e0312b;
+  classDef later fill:transparent,stroke:#9a9aa8,stroke-dasharray:4 3;
+    </pre></div>
+  </section>
+
+  <section class="panel">
+    <h2>4 · The screen</h2>
+    <p class="caption">Name and one line, in the middle.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart TB
+  subgraph PHONE["Phone"]
+    T["Claro One"]
+    L["Sign-in is coming soon"]
+  end
+    </pre></div>
+  </section>
+
+  <section class="panel">
+    <h2>5 · Data it keeps, and commands it sends</h2>
+    <p class="caption">None: this screen reads nothing from v2 and works with no signal.</p>
+  </section>
+
+</main>
+</body>
+</html>

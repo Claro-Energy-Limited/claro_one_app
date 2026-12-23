@@ -14,6 +14,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'flakes.dart';
 import 'import_rules.dart';
 
 /// The coverage floor (spec §7): lines of the app's own code, generated files
@@ -177,10 +178,34 @@ Future<String?> secrets() async {
   );
 }
 
-/// Unit, widget and golden tests, with the coverage floor.
+/// Unit, widget and golden tests, with the coverage floor. A failed test file
+/// is re-run once, alone (tool/flakes.dart).
 Future<String?> test() async {
-  final failed = await run('flutter', ['test', '--coverage']);
-  if (failed != null) return failed;
+  const reportPath = 'build/test-results.json';
+  final report = File(reportPath);
+  report.parent.createSync(recursive: true);
+  if (report.existsSync()) report.deleteSync();
+  final failed = await run('flutter', [
+    'test',
+    '--coverage',
+    '--file-reporter',
+    'json:$reportPath',
+  ]);
+  if (failed != null) {
+    final settled = await settle(
+      report: report.existsSync() ? report.readAsStringSync() : '',
+      root: Directory.current.path,
+      rerun: (path) async => await run('flutter', ['test', path]) == null,
+    );
+    if (!settled.ok) return '$failed\n${settled.note}';
+    final env = Platform.environment;
+    recordFlaky(
+      settled.flaky,
+      jsonl: 'build/flaky.jsonl',
+      summary: env['GITHUB_STEP_SUMMARY'] ?? '',
+      environment: env,
+    );
+  }
   final lcov = File('coverage/lcov.info');
   if (!lcov.existsSync()) return 'flutter test wrote no coverage/lcov.info';
   var found = 0;
@@ -206,6 +231,31 @@ Future<String?> test() async {
         'tests for the lines coverage/lcov.info shows as missed.';
   }
   return null;
+}
+
+/// Names each flaky test: in this check's output, on GitHub's run page (the
+/// [summary] file, empty off GitHub) and in [jsonl] (CI keeps it as an
+/// artifact).
+void recordFlaky(
+  List<Failed> flaky, {
+  required String jsonl,
+  required String summary,
+  required Map<String, String> environment,
+}) {
+  for (final (:path, :first) in flaky) {
+    final line = 'FLAKY  $path (failed in the run, passed alone): $first';
+    print('      $line');
+    if (environment['CI'] == 'true') {
+      print('::warning file=$path::flaky: failed in the run, passed alone');
+    }
+    if (summary.isNotEmpty) {
+      File(summary).writeAsStringSync('- $line\n', mode: FileMode.append);
+    }
+    File(jsonl).writeAsStringSync(
+      '${jsonEncode({'path': path, 'first': first})}\n',
+      mode: FileMode.append,
+    );
+  }
 }
 
 /// Translations: the generated code is current, and no key is missing in
@@ -350,8 +400,130 @@ Future<String?> drift() async {
   return null;
 }
 
-/// Docs: specs and ADRs carry front matter, and every relative link in a
-/// Markdown file resolves.
+/// Whether the relative link [target] in the file [from] leads somewhere.
+bool linkResolves(String from, String target) {
+  final path = Uri.file(from).resolve(target).toFilePath();
+  return File(path).existsSync() || Directory(path).existsSync();
+}
+
+/// A link to the web, or to a place in the same page, is not checked.
+final _notAFile = RegExp('^([a-z]+:|#)');
+
+const _architecture = 'docs/architecture';
+
+/// The folders that hold a feature, `lib/ui/<feature>/`: each needs its own
+/// architecture page. `ui/core` is shared. Data and domain folders are not
+/// features: a feature's page draws what it uses.
+List<String> featureFolders(Directory root) {
+  final ui = Directory('${root.path}/lib/ui');
+  if (!ui.existsSync()) return [];
+  return [
+    for (final child in ui.listSync().whereType<Directory>())
+      if (slashes(child.path).split('/').last case final name
+          when name != 'core' &&
+              child
+                  .listSync(recursive: true)
+                  .any((f) => f.path.endsWith('.dart')))
+        'lib/ui/$name',
+  ]..sort();
+}
+
+/// The architecture is drawn (docs/architecture/, as crm-v2 draws its own):
+/// a system page, a page per feature that it links, and no broken link.
+List<String> architectureProblems(Directory root) {
+  const index = '$_architecture/index.html';
+  final problems = <String>[];
+  final system = File('${root.path}/$index');
+  final systemText = system.existsSync() ? system.readAsStringSync() : null;
+  if (systemText == null) problems.add('$index: missing.');
+  final pagesOfFeatures = <String>{};
+  for (final folder in featureFolders(root)) {
+    final page = 'features/${folder.split('/').last}.html';
+    pagesOfFeatures.add('$_architecture/$page');
+    final linked = RegExp(
+      '\\bhref\\s*=\\s*["\'](\\./)?${RegExp.escape(page)}["\']',
+    );
+    if (!File('${root.path}/$_architecture/$page').existsSync()) {
+      problems.add(
+        '$folder: no architecture page. Draw it at $_architecture/$page.',
+      );
+    } else if (systemText != null && !linked.hasMatch(systemText)) {
+      problems.add('$index: does not link $page.');
+    }
+  }
+  final drawn = Directory('${root.path}/$_architecture');
+  if (!drawn.existsSync()) return problems;
+  final link = RegExp(r'\b(?:href|src)\s*=\s*"([^"]+)"');
+  final pages = drawn
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.html'));
+  for (final page in pages) {
+    final name = slashes(page.path).substring(root.path.length + 1);
+    if (name.startsWith('$_architecture/features/') &&
+        !pagesOfFeatures.contains(name)) {
+      problems.add(
+        '$name: a page for a feature that no longer exists. Remove it and its '
+        'links.',
+      );
+    }
+    for (final m in link.allMatches(page.readAsStringSync())) {
+      final target = m[1]!.split('#').first.split('?').first;
+      if (target.isEmpty || _notAFile.hasMatch(m[1]!)) continue;
+      if (!linkResolves(page.path, target)) {
+        problems.add('$name: broken link ${m[1]}');
+      }
+    }
+  }
+  return problems;
+}
+
+const _piecesPath = 'bundle/harness/v2-pieces.json';
+const _parityPath = 'docs/harness/parity.md';
+
+/// Each piece of v2's harness that the bundle names has a line in the parity
+/// list: its app counterpart in backticks, "planned, task N3", or "not
+/// needed:" with the reason. Null while the bundle carries no list.
+List<String>? parityProblems(Directory root) {
+  final pieces = File('${root.path}/$_piecesPath');
+  if (!pieces.existsSync()) return null;
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(pieces.readAsStringSync());
+  } on FormatException {
+    return ['$_piecesPath is not JSON; ask the lead.'];
+  }
+  if (decoded case final Map<String, dynamic> named
+      when named.values.every(
+        (v) => v is List && v.every((n) => n is String),
+      )) {
+    return _unanswered(root, named);
+  }
+  return ['$_piecesPath is not lists of names; ask the lead.'];
+}
+
+/// The [named] pieces that the parity list does not answer.
+List<String> _unanswered(Directory root, Map<String, dynamic> named) {
+  final list = File('${root.path}/$_parityPath');
+  final row = RegExp(r'^\| `([^`]+)` \|([^|\n]*)\|', multiLine: true);
+  final answer = RegExp(
+    r'^(`[^`]+`|planned, tasks? [A-Z]+\d+|not needed: *[A-Za-z])',
+  );
+  final answered = {
+    if (list.existsSync())
+      for (final m in row.allMatches(list.readAsStringSync()))
+        if (answer.hasMatch(m[2]!.trim())) m[1]!,
+  };
+  return [
+    for (final MapEntry(key: kind, value: names) in named.entries)
+      for (final name in names as List<dynamic>)
+        if (!answered.contains(name))
+          '$_parityPath: no answer for `$name` ($kind).',
+  ];
+}
+
+/// Docs: specs and ADRs carry front matter, every relative link in a Markdown
+/// file resolves, the architecture is drawn, and the parity list is complete.
 Future<String?> docs() async {
   final problems = <String>[];
   final files = git(['ls-files', '*.md']).split('\n').where((f) => f != '');
@@ -372,12 +544,17 @@ Future<String?> docs() async {
     for (final m in link.allMatches(text.replaceAll(code, ''))) {
       final target = m[1]!.split('#').first;
       if (target.isEmpty || RegExp('^[a-z]+:').hasMatch(target)) continue;
-      final resolved = Uri.file(path).resolve(target).toFilePath();
-      final exists =
-          File(resolved).existsSync() || Directory(resolved).existsSync();
-      if (!exists) problems.add('$path: broken link $target');
+      if (!linkResolves(path, target)) {
+        problems.add('$path: broken link $target');
+      }
     }
   }
+  problems.addAll(architectureProblems(Directory.current));
+  final parity = parityProblems(Directory.current);
+  if (parity == null) {
+    print('      no bundle yet, so no v2 pieces to answer (task A2)');
+  }
+  problems.addAll(parity ?? const []);
   return problems.isEmpty ? null : problems.join('\n');
 }
 

@@ -22,7 +22,7 @@ Any check by hand: `dart run tool/check.dart <name>`, or `all`.
 | Format (`dart format`) | before a commit | yes | a file is not formatted: run `dart format lib test` |
 | Analyzer, strict: no info, warning or error | before a commit (changed files) | yes | fix the code; never add an `ignore` |
 | Import rules: screens, data, domain and features stay apart, no import cycles ([import-rules.md](import-rules.md)) | before a commit | yes | move the code or the import to the right layer; the message names the rule |
-| Unit and widget tests, coverage at least 90% of lines | before a push | yes | a test fails, or new code has no test |
+| Unit and widget tests, coverage at least 90% of lines ([flaky tests](#flaky-tests)) | before a push | yes | a test fails, or new code has no test |
 | Golden tests and accessibility guidelines | before a push | yes | a screen looks different, or a target, label or contrast fails |
 | drift migration tests against the saved schemas | before a push, when `lib/**/database/**` changed | yes | a schema change has no migration, or it would lose stored or queued work |
 | Generated code current; `bundle/` matches its `MANIFEST.json`; no edit under `bundle/` outside v2's bundle pull request | before a push | yes | regenerate (`tool/` will give the command), or undo the edit to `bundle/` and ask the lead |
@@ -30,11 +30,30 @@ Any check by hand: `dart run tool/check.dart <name>`, or `all`.
 | Copied code (jscpd) | – | yes | reuse the existing code instead of copying it |
 | Secrets (gitleaks) | before a commit | yes | remove the secret; if it was ever pushed, tell the owner so it can be revoked |
 | Vulnerable packages (OSV-Scanner on `pubspec.lock`) | – | yes | upgrade the package, or ask the owner |
-| The pull request names a spec; documents have front matter and working links | – | yes | fill in the template; fix the link |
+| Documents have front matter and working links; every feature folder has a page in [docs/architecture/](../architecture/index.html); [the parity list](parity.md) answers every v2 harness piece the bundle names | before a push | yes | fix the link; draw the page; add the line |
+| The pull request names a spec | – | yes | fill in the template |
 | Android release build (obfuscated), size within budget (25 MB per ABI for now) | – | yes | the app grew: find what added the size |
 | iOS build (no signing) | – | on merge to `main` and before a release | |
 | End-to-end journeys (Patrol) on an Android emulator | – | on merge to `main` and before a release | |
 | Seeded sync simulation | – | yes, once the sync spec adds it | |
+
+## Flaky tests
+crm-v2's rule. A test file that fails is run once more, alone. If it passes, the check passes and names it `FLAKY` in
+its output, on GitHub's run page and in the `flaky-tests` artifact: fix it in the next task. If it fails again, the
+check fails.
+
+Only tests under `test/ui/`, `test/utils/`, `test/config/` and `test/tool/` are ever run again. Everything else
+(`test/data/`, `test/domain/`, a new folder) is not, since its failure may be lost or doubled work. Inside those four
+folders, a test is not run again either when its path names outbox, sync, migration, schema, timing, timeout, retry,
+idempotency, race or concurrency, or its code uses `fakeAsync`, `Timer`, `Stopwatch`, `Future.wait` or opens a drift
+database. Nothing is run again when the run did not finish, a failure is tied to no file, or more than five files
+failed.
+
+## Changing the harness
+The hooks in `.githooks/` are committed as executable (git mode 100755), or Linux and macOS skip them.
+
+A mistake the AI makes twice becomes a guide or a check, recorded in [changelog.md](changelog.md). When a new model
+ships, each check is re-tested.
 
 **Review.** The `app-reviewer` agent is not a required check on purpose: its record would change the commit it
 describes. The owner reads it, then approves; a new push clears the approval. See `.claude/agents/app-reviewer.md`.
