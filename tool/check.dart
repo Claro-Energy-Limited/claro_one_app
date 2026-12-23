@@ -235,6 +235,56 @@ Future<String?> l10n() async {
   return null;
 }
 
+const _manifestKeys = {'bundleVersion', 'crmV2Commit', 'files'};
+final _sha256 = RegExp(r'^[0-9a-f]{64}$');
+
+final _commit = RegExp(r'^[0-9a-f]{7,40}$');
+
+/// The manifest holds only what crm-v2 writes (spec 20261222-1815): its three
+/// names, a whole-number version, a commit id, and sha256 values under
+/// `files`, as a JSON writer lays them out. .gitleaks.toml lets a 64-hex value
+/// pass in this file, so no other value may hide here, not even under a
+/// repeated name (which decoding would drop). Null when the shape is right.
+String? manifestShape(String text) {
+  const ask = '; ask the lead.';
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    return 'bundle/MANIFEST.json is not JSON$ask';
+  }
+  if (decoded is! Map<String, dynamic>) {
+    return 'bundle/MANIFEST.json is not a JSON object$ask';
+  }
+  if (text != '${const JsonEncoder.withIndent('  ').convert(decoded)}\n') {
+    return 'bundle/MANIFEST.json is not laid out as crm-v2 writes it (a '
+        'repeated name, or edited by hand)$ask';
+  }
+  final extra = decoded.keys.where((k) => !_manifestKeys.contains(k));
+  if (extra.isNotEmpty) {
+    return 'bundle/MANIFEST.json has names crm-v2 never writes: '
+        '${extra.join(', ')}$ask';
+  }
+  final version = decoded['bundleVersion'];
+  final commit = decoded['crmV2Commit'];
+  if (version is! int || commit is! String || !_commit.hasMatch(commit)) {
+    return 'bundle/MANIFEST.json needs a whole-number bundleVersion and a '
+        'crmV2Commit of 7 to 40 lowercase hex characters$ask';
+  }
+  final files = decoded['files'];
+  if (files is! Map<String, dynamic>) {
+    return 'bundle/MANIFEST.json has no files list$ask';
+  }
+  final notHashes = files.entries.where(
+    (e) => e.value is! String || !_sha256.hasMatch(e.value as String),
+  );
+  if (notHashes.isNotEmpty) {
+    return 'bundle/MANIFEST.json lists values that are not sha256 hashes: '
+        '${notHashes.map((e) => e.key).join(', ')}$ask';
+  }
+  return null;
+}
+
 /// `bundle/` comes from crm-v2 only: its files match MANIFEST.json, and only
 /// crm-v2's bundle branch changes it.
 Future<String?> bundle() async {
@@ -254,7 +304,10 @@ Future<String?> bundle() async {
     print('      no bundle yet (it arrives from crm-v2, task A2)');
     return null;
   }
-  final json = jsonDecode(manifest.readAsStringSync()) as Map<String, dynamic>;
+  final text = manifest.readAsStringSync();
+  final shape = manifestShape(text);
+  if (shape != null) return shape;
+  final json = jsonDecode(text) as Map<String, dynamic>;
   final listed = (json['files'] as Map<String, dynamic>).cast<String, String>();
   final problems = <String>[];
   for (final MapEntry(key: path, value: hash) in listed.entries) {

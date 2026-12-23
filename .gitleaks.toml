@@ -1,0 +1,14 @@
+# The app's gitleaks settings (crm-v2 spec 20261222-1719): every default rule, plus one narrow allowance.
+[extend]
+useDefault = true
+
+# bundle/MANIFEST.json lists each bundle file with its sha256, and the bundle check proves every value is the hash of
+# a file beside it. The generic key rule reads a file name such as "app-api.json" or "claro_tokens.dart" as a key
+# name, and the hash as its key. So for that rule only, in that file only, a value that is exactly 64 lowercase hex
+# characters is let be. Any other value there, and any hash anywhere else, is still found (tool/selftest.dart).
+[[allowlists]]
+description = "sha256 hashes in the bundle manifest"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^bundle/MANIFEST\.json$''']
+regexes = ['''^[0-9a-f]{64}$''']

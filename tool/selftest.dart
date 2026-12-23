@@ -7,8 +7,11 @@
 //   dart run tool/selftest.dart secrets    only the seeds of these checks
 // ignore_for_file: avoid_print
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
+import 'package:crypto/crypto.dart';
 
 /// A defect, the hook that must stop it, and the check that must fail.
 typedef Seed = ({
@@ -31,6 +34,37 @@ final String fakeToken = () {
   final body = List.generate(36, (_) => letters[random.nextInt(62)]).join();
   return 'ghp_$body';
 }();
+
+// The generic key rule skips a value holding one of its stop words ("list",
+// "feed", ...), so a random generic key is missed now and then. These two are
+// fixed instead: derived here, so no key-like text sits in this file, and
+// checked once to be found, so they are found on every run.
+// A key with no known prefix, which only the generic key rule finds.
+final String fakeKey = base64Url
+    .encode(sha512.convert(utf8.encode('claroone selftest key')).bytes)
+    .replaceAll(RegExp('[^A-Za-z0-9]'), '')
+    .substring(0, 40);
+
+// Shaped like a sha256: allowed in bundle/MANIFEST.json (.gitleaks.toml),
+// found anywhere else.
+final String fakeHash = sha256
+    .convert(utf8.encode('claroone selftest hash'))
+    .toString();
+
+/// Changes that must commit cleanly: each proves an allowance still works.
+final List<Seed> passes = [
+  (
+    name: 'a sha256 in the bundle manifest',
+    hook: 'pre-commit',
+    check: 'secrets',
+    rule: null,
+    files: {
+      'bundle/MANIFEST.json':
+          '{\n  "files": {\n    "contract/app-api.json": "$fakeHash"\n  }\n}\n',
+    },
+    committed: false,
+  ),
+];
 
 final List<Seed> seeds = [
   (
@@ -58,6 +92,25 @@ final List<Seed> seeds = [
     check: 'secrets',
     rule: null,
     files: {'docs/seeded.txt': 'token: $fakeToken\n'},
+    committed: false,
+  ),
+  (
+    name: 'a key that is not a hash in the bundle manifest',
+    hook: 'pre-commit',
+    check: 'secrets',
+    rule: null,
+    files: {
+      'bundle/MANIFEST.json':
+          '{\n  "files": {\n    "app-api.json": "$fakeKey"\n  }\n}\n',
+    },
+    committed: false,
+  ),
+  (
+    name: 'a hash outside the bundle manifest',
+    hook: 'pre-commit',
+    check: 'secrets',
+    rule: null,
+    files: {'docs/seeded.json': '{"app-api.json": "$fakeHash"}\n'},
     committed: false,
   ),
   (
@@ -187,8 +240,15 @@ Future<void> main(List<String> only) async {
     _git(repo, ['config', 'core.hooksPath', '.githooks']);
     await _run(repo, 'flutter', ['pub', 'get']);
 
-    for (final seed in seeds.where(
-      (s) => only.isEmpty || only.contains(s.check),
+    // Each seed must be stopped by its check; each passing seed proves an
+    // allowance still works, so it must commit cleanly (a deleted
+    // .gitleaks.toml fails here).
+    final cases = [
+      for (final s in seeds) (seed: s, stops: true),
+      for (final s in passes) (seed: s, stops: false),
+    ];
+    for (final (:seed, :stops) in cases.where(
+      (c) => only.isEmpty || only.contains(c.seed.check),
     )) {
       for (final MapEntry(key: path, value: text) in seed.files.entries) {
         File('$repo/$path')
@@ -216,10 +276,12 @@ Future<void> main(List<String> only) async {
       }
       final out = '${r.stdout}${r.stderr}';
       final named = seed.rule == null || out.contains('rule ${seed.rule})');
-      final stopped =
-          r.exitCode != 0 && out.contains('FAIL  ${seed.check}') && named;
-      print('${stopped ? 'PASS' : 'FAIL'}  ${seed.hook} stops ${seed.name}');
-      if (!stopped) {
+      final ok = stops
+          ? r.exitCode != 0 && out.contains('FAIL  ${seed.check}') && named
+          : r.exitCode == 0;
+      final verb = stops ? 'stops' : 'lets pass';
+      print('${ok ? 'PASS' : 'FAIL'}  ${seed.hook} $verb ${seed.name}');
+      if (!ok) {
         failed += 1;
         print(out.split('\n').map((l) => '      $l').join('\n'));
       }
