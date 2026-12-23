@@ -1,0 +1,114 @@
+/* Shared look for the Claro One architecture pages, taken from crm-v2's (docs/architecture/assets). Claro design language (v1 Spec 303):
+   Claro red = the thing the page is about / the action; violet = AI and agents only;
+   rose = failure. Dark by default, light when the reader's system asks for it. */
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap");
+
+:root {
+  --bg: #0b0b0d;
+  --surface: #141418;
+  --surface-2: #1c1c22;
+  --border: #2a2a33;
+  --text: #ececf1;
+  --muted: #9a9aa8;
+  --claro: #e0312b;
+  --claro-soft: rgba(224, 49, 43, 0.14);
+  --ai: #8b5cf6;
+  --ai-soft: rgba(139, 92, 246, 0.14);
+  --fail: #f43f5e;
+  --ok: #22c55e;
+  --radius: 8px;
+  --gap: 16px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #fafafa; --surface: #ffffff; --surface-2: #f3f3f6; --border: #e3e3ea;
+    --text: #15151a; --muted: #5d5d6b; color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #fafafa; --surface: #ffffff; --surface-2: #f3f3f6; --border: #e3e3ea;
+  --text: #15151a; --muted: #5d5d6b; color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 Geist, system-ui, sans-serif;
+}
+code, .mono { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12.5px; }
+a { color: inherit; text-decoration-color: var(--claro); text-underline-offset: 3px; }
+
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface);
+  position: sticky; top: 0; z-index: 5;
+}
+.topbar .brand { font-weight: 600; }
+.topbar .brand b { color: var(--claro); }
+.topbar nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.topbar nav a {
+  padding: 4px 10px; border-radius: 999px; text-decoration: none; color: var(--muted);
+  transition: background 150ms var(--ease), color 150ms var(--ease);
+}
+.topbar nav a:hover, .topbar nav a[aria-current="page"] { background: var(--surface-2); color: var(--text); }
+main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 15px; margin: 0 0 4px; }
+.lede { color: var(--muted); margin: 0 0 20px; }
+.caption { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; margin-bottom: var(--gap);
+}
+.grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.chip {
+  display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+}
+.chip.claro { background: var(--claro-soft); border-color: var(--claro); color: var(--text); }
+.chip.ai { background: var(--ai-soft); border-color: var(--ai); color: var(--text); }
+.empty { color: var(--muted); font-style: italic; }
+
+.diagram { overflow-x: auto; }
+.diagram .mermaid { margin: 0; }
+.diagram svg { display: block; margin: 0 auto; max-width: none; }
+
+.table-wrap { overflow-x: auto; }
+.table-wrap table { min-width: 640px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; }
+
+/* System map: layers of module boxes (context map §2). */
+.layers { display: grid; gap: 10px; }
+.layer { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--surface-2); }
+.layer > .layer-name { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.layer > .layer-name b { color: var(--text); font-weight: 600; }
+.mods { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.mod {
+  display: block; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface); text-decoration: none; min-height: 44px;
+  transition: border-color 150ms var(--ease);
+}
+a.mod:hover { border-color: var(--claro); }
+.mod b { display: block; font-weight: 600; font-size: 13px; }
+.mod span { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
+.mod.switched { border-style: dashed; border-color: var(--muted); }
+.mod.ai { border-color: var(--ai); background: var(--ai-soft); }
+.mod.outside { background: transparent; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.legend i { display: inline-block; width: 18px; height: 12px; border: 1px solid var(--border); border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+.legend i.dash { border-style: dashed; border-color: var(--muted); }
+.legend i.ai { border-color: var(--ai); background: var(--ai-soft); }
+
+pre.mono { overflow-x: auto; max-width: 100%; margin: 0; }
+/* Phones: one scrolling row of links, so the sticky header stays short. */
+@media (max-width: 640px) {
+  .topbar { flex-wrap: nowrap; gap: 8px; }
+  .topbar .brand { white-space: nowrap; font-size: 13px; }
+  .topbar nav { flex-wrap: nowrap; overflow-x: auto; min-width: 0; flex: 1; scrollbar-width: none; }
+  .topbar nav a { white-space: nowrap; }
+}

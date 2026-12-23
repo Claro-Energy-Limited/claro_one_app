@@ -54,6 +54,14 @@ final String fakeHash = sha256
 /// Changes that must commit cleanly: each proves an allowance still works.
 final List<Seed> passes = [
   (
+    name: 'a flaky test, named',
+    hook: 'pre-push',
+    check: 'test',
+    rule: null,
+    files: {'test/utils/seeded_flaky_test.dart': flakyTest},
+    committed: true,
+  ),
+  (
     name: 'a sha256 in the bundle manifest',
     hook: 'pre-commit',
     check: 'secrets',
@@ -66,7 +74,46 @@ final List<Seed> passes = [
   ),
 ];
 
+/// A test that fails on its first run and passes on its second: it leaves a
+/// marker behind.
+const flakyTest =
+    "import 'dart:io';\n\n"
+    "import 'package:flutter_test/flutter_test.dart';\n\n"
+    'void main() {\n'
+    "  test('seeded flaky', () {\n"
+    "    final marker = File('build/selftest-flaky-marker');\n"
+    '    final ran = marker.existsSync();\n'
+    '    marker.createSync(recursive: true);\n'
+    '    expect(ran, isTrue);\n'
+    '  });\n'
+    '}\n';
+
+/// What the output of a case must also say, by its name.
+const says = {
+  'a flaky test, named': 'FLAKY  test/utils/seeded_flaky_test.dart',
+  'a feature folder with no page': 'lib/ui/seeded: no architecture page',
+  'a v2 piece with no answer': 'no answer for `selftest-new-agent`',
+};
+
 final List<Seed> seeds = [
+  (
+    name: 'a feature folder with no page',
+    hook: 'pre-push',
+    check: 'docs',
+    rule: null,
+    files: {'lib/ui/seeded/widgets/seeded_screen.dart': '// Seeded.\n'},
+    committed: true,
+  ),
+  (
+    name: 'a v2 piece with no answer',
+    hook: 'pre-push',
+    check: 'docs',
+    rule: null,
+    files: {
+      'bundle/harness/v2-pieces.json': '{"agents": ["selftest-new-agent"]}\n',
+    },
+    committed: true,
+  ),
   (
     name: 'an unformatted file',
     hook: 'pre-commit',
@@ -271,14 +318,17 @@ Future<void> main(List<String> only) async {
           repo,
           'sh',
           ['.githooks/pre-push'],
-          env: {'CHECK_BASE': base},
+          // No GitHub run page: a seeded flake must not be listed on it.
+          env: {'CHECK_BASE': base, 'GITHUB_STEP_SUMMARY': ''},
         );
       }
       final out = '${r.stdout}${r.stderr}';
-      final named = seed.rule == null || out.contains('rule ${seed.rule})');
+      final named =
+          (seed.rule == null || out.contains('rule ${seed.rule})')) &&
+          out.contains(says[seed.name] ?? '');
       final ok = stops
           ? r.exitCode != 0 && out.contains('FAIL  ${seed.check}') && named
-          : r.exitCode == 0;
+          : r.exitCode == 0 && named;
       final verb = stops ? 'stops' : 'lets pass';
       print('${ok ? 'PASS' : 'FAIL'}  ${seed.hook} $verb ${seed.name}');
       if (!ok) {

@@ -3,19 +3,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/import_rules.dart';
+import 'seeded_folder.dart';
 
 /// A seeded app in a temp folder: [files] are written under it as given.
-Directory seedApp(Map<String, String> files) {
-  final root = Directory.systemTemp.createTempSync('import-rules-');
-  addTearDown(() => root.deleteSync(recursive: true));
-  File('${root.path}/pubspec.yaml').writeAsStringSync('name: sample\n');
-  for (final MapEntry(key: path, value: text) in files.entries) {
-    File('${root.path}/$path')
-      ..parent.createSync(recursive: true)
-      ..writeAsStringSync(text);
-  }
-  return root;
-}
+Directory seedApp(Map<String, String> files) =>
+    seedFolder({'pubspec.yaml': 'name: sample\n', ...files});
 
 /// The app's real rules, so each test proves the file `main` is checked with.
 ImportRules realRules() =>

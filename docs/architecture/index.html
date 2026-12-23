@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claro One architecture</title>
+<link rel="stylesheet" href="assets/architecture.css">
+<script src="assets/architecture.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand"><b>Claro</b> One · architecture</span>
+  <nav>
+    <a href="index.html" aria-current="page">System</a>
+    <a href="features/start.html">Feature: start</a>
+  </nav>
+</header>
+
+<main>
+  <h1>The Claro One app</h1>
+  <p class="lede">The field app for installers, crews, field staff and engineers. A window onto Claro CRM v2: it shows what v2 says and sends what the person did.
+    Red = built. Dashed = not built yet.</p>
+
+  <section class="panel">
+    <h2>1 · The path to v2</h2>
+    <p class="caption">Every change is a v2 command. The app decides no status, count or permission.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  subgraph V2["Claro CRM v2"]
+    B["Bundle: API description,<br/>words, colours, harness list"]:::later
+    A["v2 commands and answers"]:::later
+  end
+  subgraph APP["The phone"]
+    U["Screens"]:::built
+    S["Stored on the phone"]:::later
+    O["Waiting to be sent<br/>(works with no signal)"]:::later
+  end
+  B -- "one pull request from v2" --> APP
+  U --> O
+  O -- "sync, each command sent once" --> A
+  A -- "what changed" --> S
+  S --> U
+  classDef built fill:#e0312b24,stroke:#e0312b;
+  classDef later fill:transparent,stroke:#9a9aa8,stroke-dasharray:4 3;
+    </pre></div>
+  </section>
+
+  <section class="panel">
+    <h2>2 · Layers</h2>
+    <p class="caption">Each layer only calls the one below it. The import check refuses the rest.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart TB
+  V["Screen (lib/ui)"]:::built --> M["View model"]:::later
+  M --> R["Repository (lib/data)"]:::later
+  R --> SV["Service: v2 API, local store, camera, location"]:::later
+  M --> D["Domain: v2's things (lib/domain)"]:::later
+  R --> D
+  classDef built fill:#e0312b24,stroke:#e0312b;
+  classDef later fill:transparent,stroke:#9a9aa8,stroke-dasharray:4 3;
+    </pre></div>
+  </section>
+
+  <section class="panel">
+    <h2>3 · Features</h2>
+    <p class="caption">One box per field job, each with its own page.</p>
+    <div class="layers">
+      <div class="layer">
+        <p class="layer-name"><b>lib/ui</b></p>
+        <div class="mods">
+          <a class="mod" href="features/start.html"><b>Start</b><span>The first screen: the app's name, sign-in comes next.</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>4 · Builds</h2>
+    <p class="caption">Which v2 each build talks to.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  D["dev build"]:::built --> V1["v2 dev"]:::later
+  U["UAT build"]:::built --> V2["v2 UAT"]:::later
+  P["release build"]:::built --> V3["v2 production"]:::later
+  classDef built fill:#e0312b24,stroke:#e0312b;
+  classDef later fill:transparent,stroke:#9a9aa8,stroke-dasharray:4 3;
+    </pre></div>
+  </section>
+
+</main>
+</body>
+</html>
