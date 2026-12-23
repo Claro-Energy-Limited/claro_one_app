@@ -1,0 +1,194 @@
+# The component catalogue on GitHub Pages (crm-v2 spec 20261222-1719 section 5.8, task U5): each pull request's
+# Widgetbook at pr-<number>/, removed when it closes, and main's at the root. Never a required check: it needs Pages,
+# and a fork cannot publish. Changing this file needs the owner's approval (CODEOWNERS).
+#
+# Pages serves the gh-pages branch ("Deploy from a branch"), so a pull request's run writes only its own folder, and
+# main's run keeps the open pull requests' folders; actions/deploy-pages would replace the whole site. GitHub starts no Pages build for a push made with GITHUB_TOKEN
+# (docs.github.com/en/pages, "Troubleshooting publishing from a branch"), so each job asks for one.
+#
+# Only the build job runs the pull request's code, with a read-only token. The jobs that can write run no code from it.
+name: preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, closed]
+  push:
+    branches: [main]
+  # By hand, on main: publishes main's catalogue and sweeps the previews of closed pull requests.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push, or the close, cancels the older run of the same pull request.
+concurrency:
+  group: preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The folder this run owns on gh-pages; empty on main, which owns the root.
+  PREVIEW_DIR: ${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || '' }}
+
+jobs:
+  build:
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The same check as ci.yml's widgetbook job, so the build's command and flags live once (tool/check.dart).
+      - name: Check the catalogue and build it for its folder
+        shell: bash
+        env:
+          REPO: ${{ github.event.repository.name }}
+        run: PREVIEW_BASE_HREF="/$REPO/${PREVIEW_DIR:+$PREVIEW_DIR/}" dart run tool/check.dart widgetbook
+      # Stack-trace symbol files (about 9 of a build's 46 MB), which the page never loads.
+      - run: find widgetbook/build/web/canvaskit -name '*.symbols' -delete
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catalogue
+          path: widgetbook/build/web
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # push to gh-pages
+      pages: write # ask for the Pages build
+      pull-requests: write # the comment with the link
+    # One writer of gh-pages at a time, and none dropped while it waits.
+    concurrency:
+      group: gh-pages
+      queue: max
+    steps:
+      # The default branch, never the pull request's code: the deploy action needs a repository to work in.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: catalogue
+          path: site
+      # main replaces the whole root except the open pull requests' folders, so a preview left behind (a close with
+      # no run, or a failed removal) goes at the next merge.
+      - name: List the previews to keep
+        id: keep
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base main --limit 500 --json number \
+            --jq '.[] | "pr-\(.number)"')
+          printf 'folders<<END\n%s\nEND\n' "$open" >> "$GITHUB_OUTPUT"
+      - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        id: deploy
+        with:
+          folder: site
+          target-folder: ${{ env.PREVIEW_DIR }}
+          # Used by main only. The branch's .nojekyll is kept by the action.
+          clean-exclude: ${{ steps.keep.outputs.folders }}
+          # Never overwrite another run's push.
+          force: false
+      # This job holds the only write turn, so the branch's head is what was just deployed. A head that is already
+      # built asks for nothing, unless a close found nothing to remove.
+      - &pages-build
+        name: Publish on GitHub Pages and wait until it is built
+        id: pages
+        if: github.event.action != 'closed' || steps.deploy.outputs.deployment-status != 'skipped'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/gh-pages" --jq .object.sha)
+          latest() { gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status' || true; }
+          if [ "$(latest)" = "$sha built" ]; then exit 0; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || {
+            echo "::error::No Pages build. Is Pages on (Settings > Pages > Deploy from a branch: gh-pages, root)?"
+            exit 1
+          }
+          for _ in $(seq 60); do
+            sleep 10
+            case "$(latest)" in
+              "$sha built") exit 0 ;;
+              "$sha errored") echo "::error::The Pages build of $sha failed (Settings > Pages)."; exit 1 ;;
+            esac
+          done
+          echo "::error::Pages had not built $sha after 10 minutes."
+          exit 1
+      # Written only once the outcome is known: built, or failed.
+      - &comment
+        name: Say on the pull request where the preview is
+        if: >-
+          !cancelled() && github.event_name == 'pull_request' && (steps.pages.outcome == 'success' || failure())
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          HOST: ${{ github.repository_owner }}.github.io
+          REPO: ${{ github.event.repository.name }}
+          ACTION: ${{ github.event.action }}
+          OUTCOME: ${{ steps.pages.outcome }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          marker='<!-- catalogue-preview -->'
+          url="https://${HOST,,}/$REPO/$PREVIEW_DIR/"
+          if [ "$ACTION" = closed ] && [ "$OUTCOME" = success ]; then
+            text="The catalogue preview was removed, as this pull request is closed."
+          elif [ "$ACTION" = closed ]; then
+            text="Removing the catalogue preview failed ($RUN). The next merge to main removes it."
+          elif [ "$OUTCOME" = success ]; then
+            text="Catalogue preview of ${SHA:0:7}: $url"
+          else
+            text="The catalogue preview of ${SHA:0:7} failed to publish ($RUN). $url may be missing or older."
+          fi
+          body=$(printf '%s\n%s' "$marker" "$text")
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq ".[] |
+            select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | sed -n 1p)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" --silent
+          fi
+
+  remove:
+    if: >-
+      github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pages: write
+      pull-requests: write
+    concurrency:
+      group: gh-pages
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      # An empty folder deployed over the preview's folder removes it.
+      - run: mkdir empty
+      - uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        id: deploy
+        with:
+          folder: empty
+          target-folder: ${{ env.PREVIEW_DIR }}
+          force: false
+      - *pages-build
+      - *comment

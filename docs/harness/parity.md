@@ -154,7 +154,7 @@ The scripts of `package.json`.
 | `scan:deps` | `OSV-Scanner` on `pubspec.lock` (CI job `vulnerabilities`) |
 | `scan:secrets` | `tool/check.dart secrets` |
 | `session:start` | `dart run tool/start.dart` (task N3 adds the rest) |
-| `storybook` | `widgetbook/`, the component catalogue |
+| `storybook` | `widgetbook/`, the component catalogue, previewed per pull request by `.github/workflows/preview.yml` |
 | `task:worktree` | not needed: no database per task (spec 1719 section 3), and plain `git worktree` serves parallel builds |
 | `test` | `tool/check.dart test` |
 | `typecheck` | `tool/check.dart analyze` |

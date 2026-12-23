@@ -818,11 +818,26 @@ String? findAapt2(Map<String, String> environment) {
   return null;
 }
 
+/// The web build's command, in one place. CI builds at `/`; preview.yml sets
+/// PREVIEW_BASE_HREF, the catalogue's folder on GitHub Pages.
+List<String> webBuild(Map<String, String> environment) {
+  final href = environment['PREVIEW_BASE_HREF'] ?? '';
+  return [
+    ...['flutter', 'build', 'web', '--release'],
+    ...['--base-href', if (href.isEmpty) '/' else href],
+  ];
+}
+
+/// A build made for a preview is kept, to be published; any other is deleted
+/// (it is large).
+bool keepsWebBuild(Map<String, String> environment) =>
+    (environment['PREVIEW_BASE_HREF'] ?? '').isNotEmpty;
+
 /// The component catalogue (`widgetbook/`, its own package): its packages, the
 /// strict analyzer, its tests (every use-case in every theme, language, text
 /// scale and phone width), and a web build, the same as CI's `widgetbook` job.
-/// [build] false skips the web build (the pre-push group); the build is
-/// deleted afterwards (it is large).
+/// [build] false skips the web build (the pre-push group). See [webBuild] and
+/// [keepsWebBuild].
 Future<String?> widgetbook({bool build = true}) async {
   Future<String?> inside(String command, List<String> args) async {
     final r = await Process.run(
@@ -839,7 +854,7 @@ Future<String?> widgetbook({bool build = true}) async {
     ['flutter', 'pub', 'get'],
     ['flutter', 'analyze', '--fatal-infos', '--fatal-warnings'],
     ['flutter', 'test'],
-    if (build) ['flutter', 'build', 'web', '--release'],
+    if (build) webBuild(Platform.environment),
   ];
   try {
     for (final step in steps) {
@@ -850,7 +865,8 @@ Future<String?> widgetbook({bool build = true}) async {
     }
     return null;
   } finally {
-    final build = Directory('widgetbook/build');
-    if (build.existsSync()) build.deleteSync(recursive: true);
+    final output = Directory('widgetbook/build');
+    final keep = build && keepsWebBuild(Platform.environment);
+    if (!keep && output.existsSync()) output.deleteSync(recursive: true);
   }
 }
