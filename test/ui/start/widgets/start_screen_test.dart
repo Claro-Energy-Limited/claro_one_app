@@ -1,8 +1,9 @@
 import 'package:claroone/config/environment.dart';
 import 'package:claroone/main.dart';
-import 'package:flutter/widgets.dart';
+import 'package:claroone/ui/core/theme/palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The start screen, in every language the field reads (R24): the words come
 /// from the ARB files, never from code.
@@ -26,6 +27,28 @@ void main() {
 
       expect(find.text('Claro One'), findsOneWidget);
       expect(find.text(words), findsOneWidget);
+    });
+  }
+
+  for (final (setting, palette) in [
+    (Brightness.light, ClaroPalette.light),
+    (Brightness.dark, ClaroPalette.dark),
+  ]) {
+    testWidgets('follows the phone set to ${setting.name}', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = setting;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [environmentProvider.overrideWithValue(Environment.dev)],
+          child: const ClaroOneApp(locale: Locale('en')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final theme = Theme.of(tester.element(find.text('Claro One')));
+      expect(theme.brightness, setting);
+      expect(theme.extension<ClaroPalette>(), same(palette));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
     });
   }
 

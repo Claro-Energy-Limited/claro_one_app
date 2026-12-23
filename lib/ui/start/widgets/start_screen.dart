@@ -1,4 +1,5 @@
 import 'package:claroone/ui/core/l10n/generated/app_localizations.dart';
+import 'package:claroone/ui/core/theme/space.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The first screen: the app's name, and that sign-in comes next. It holds no
@@ -17,7 +18,7 @@ class StartScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(words.appTitle, style: text.headlineMedium),
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.x2),
               Text(
                 words.startSignInComingSoon,
                 style: text.bodyLarge,

@@ -28,3 +28,16 @@ flutter:
   uses-material-design: true
   # Translations are generated from the ARB files by gen-l10n (l10n.yaml).
   generate: true
+  # Bundled so Telugu and Devanagari render with no network and on phones that lack them. Each folder keeps its OFL
+  # licence beside the font. All three are variable fonts: FontWeight sets their weight.
+  # Geist 1.800 (the web's version), Noto Sans Devanagari 2.007, Noto Sans Telugu 2.005.
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/geist/Geist-Variable.ttf
+    - family: Noto Sans Devanagari
+      fonts:
+        - asset: assets/fonts/noto_sans_devanagari/NotoSansDevanagari-Variable.ttf
+    - family: Noto Sans Telugu
+      fonts:
+        - asset: assets/fonts/noto_sans_telugu/NotoSansTelugu-Variable.ttf

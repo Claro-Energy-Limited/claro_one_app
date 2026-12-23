@@ -16,6 +16,7 @@ import 'package:crypto/crypto.dart';
 
 import 'flakes.dart';
 import 'import_rules.dart';
+import 'literal_rules.dart';
 import 'release_security.dart';
 
 /// The coverage floor (spec §7): lines of the app's own code, generated files
@@ -29,6 +30,7 @@ const int apkBudget = 25 * 1024 * 1024;
 const generated = [
   'lib/ui/core/l10n/generated/',
   'lib/data/services/api/generated/',
+  'lib/ui/core/theme/generated/',
 ];
 
 typedef Check = Future<String?> Function();
@@ -37,6 +39,7 @@ final Map<String, Check> checks = {
   'format': format,
   'analyze': analyze,
   'imports': imports,
+  'literals': literals,
   'secrets': secrets,
   'test': test,
   'l10n': l10n,
@@ -52,7 +55,7 @@ final Map<String, Check> checks = {
 };
 
 const groups = {
-  'pre-commit': ['format', 'analyze', 'imports', 'secrets'],
+  'pre-commit': ['format', 'analyze', 'imports', 'literals', 'secrets'],
   'pre-push': [
     'test',
     'l10n',
@@ -66,6 +69,7 @@ const groups = {
     'format',
     'analyze',
     'imports',
+    'literals',
     'secrets',
     'test',
     'l10n',
@@ -164,6 +168,15 @@ Future<String?> imports() async {
   final rules = ImportRules.parse(File(rulesPath).readAsStringSync());
   final problems = findViolations(Directory('.'), rules);
   return problems.isEmpty ? null : problems.join('\n');
+}
+
+/// Colours, sizes, fonts and durations come from the theme: the rules are at
+/// the top of tool/literal_rules.dart.
+Future<String?> literals() async {
+  final problems = findLiterals(Directory('.'));
+  if (problems.isEmpty) return null;
+  return '${problems.join('\n')}\nTake it from the theme '
+      '(lib/ui/core/theme), e.g. Space.x2 or Theme.of(context).';
 }
 
 /// Secrets (gitleaks): the staged change before a commit, the branch's

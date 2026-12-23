@@ -36,7 +36,8 @@ The component catalogue (`widgetbook/`) runs in a browser, with real fonts and m
 **Set up once, done 2026-12-23 with the owner's approval:** GitHub Pages is on (Settings > Pages > Deploy from a branch:
 `gh-pages`, root). Only the `preview` workflow should write to `gh-pages`.
 
-**Open owner step: protect `gh-pages`.** Today anyone with write access can push to it. In Settings > Rules > Rulesets,
-a ruleset on `gh-pages` that blocks deletion and force pushes, and restricts updates with the GitHub Actions app as the
-only bypass actor. If GitHub does not offer that app as a bypass actor, leave "restrict updates" off, or the
-`preview` workflow cannot publish.
+**`gh-pages` is protected, done 2026-12-23 with the owner's approval:** the ruleset "gh-pages: no deletion or force
+push" blocks deleting the branch and force pushes, so its history cannot be rewritten (the `preview` workflow never
+force-pushes). Ordinary pushes are not restricted: GitHub does not accept its Actions app as a bypass actor on a
+repository ruleset, so restricting updates would stop the `preview` workflow too. Anyone with write access can still add
+a commit to `gh-pages`, and every such commit stays in its history.

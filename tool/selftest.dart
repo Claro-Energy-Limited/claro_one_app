@@ -148,6 +148,17 @@ final List<Seed> seeds = [
     committed: false,
   ),
   (
+    name: 'a colour literal in a screen',
+    hook: 'pre-commit',
+    check: 'literals',
+    rule: null,
+    files: {
+      'lib/ui/seeded/seeded_screen.dart':
+          "import 'dart:ui';\n\nconst seeded = Color(0xFF112233);\n",
+    },
+    committed: false,
+  ),
+  (
     name: 'a secret pattern',
     hook: 'pre-commit',
     check: 'secrets',
