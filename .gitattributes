@@ -6,3 +6,5 @@
 *.otf binary
 *.jar binary
 *.bat text eol=crlf
+# bundle/ is written by crm-v2 and checked byte for byte against MANIFEST.json, so git never changes its line endings.
+bundle/** -text
