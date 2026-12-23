@@ -39,6 +39,10 @@ Any check by hand: `dart run tool/check.dart <name>`, or `all`.
 | End-to-end journeys (Patrol) on an Android emulator | – | on merge to `main` and before a release | |
 | Seeded sync simulation | – | yes, once the sync spec adds it | |
 
+**Not a check:** `.github/workflows/preview.yml` publishes each pull request's component catalogue
+([Preview](../../README.md#preview)). It is never made a required check: it needs GitHub Pages, and a fork's pull request
+cannot publish.
+
 ## Flaky tests
 crm-v2's rule. A test file that fails is run once more, alone. If it passes, the check passes and names it `FLAKY` in
 its output, on GitHub's run page and in the `flaky-tests` artifact: fix it in the next task. If it fails again, the
