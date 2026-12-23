@@ -23,8 +23,8 @@ Any check by hand: `dart run tool/check.dart <name>`, or `all`.
 | Analyzer, strict: no info, warning or error | before a commit (changed files) | yes | fix the code; never add an `ignore` |
 | Import rules: screens, data, domain and features stay apart, no import cycles ([import-rules.md](import-rules.md)) | before a commit | yes | move the code or the import to the right layer; the message names the rule |
 | No literals: colours, sizes, fonts and durations in `lib/ui` come from the theme (`tool/literal_rules.dart`) | before a commit | yes | use the theme: `Space.x2`, `Theme.of(context)`, `ClaroMotion.x.durationFor(context)` |
-| Unit and widget tests, coverage at least 90% of lines ([flaky tests](#flaky-tests)) | before a push | yes | a test fails, or new code has no test |
-| Golden tests and accessibility guidelines | before a push | yes | a screen looks different, or a target, label or contrast fails |
+| Unit and widget tests, the accessibility guidelines, coverage at least 90% of lines ([flaky tests](#flaky-tests)) | before a push | yes | a test fails, new code has no test, or a target, label or contrast fails |
+| [Goldens](#goldens) (`goldens`): pictures of every shared widget and screen, at most 600 images and 30 MB | before a push | yes | a screen looks different, or there are too many pictures |
 | drift migration tests against the saved schemas | before a push, when `lib/**/database/**` changed | yes | a schema change has no migration, or it would lose stored or queued work |
 | `bundle/` matches its `MANIFEST.json`; no edit under `bundle/` outside v2's bundle pull request | before a push | yes | undo the edit to `bundle/` and ask the lead |
 | Generated copies current: `lib/**/generated/` equals what `dart run tool/generate.dart` writes from `bundle/` (a test, so it runs with the tests) | before a push | yes | run `dart run tool/generate.dart` and commit the copy. When v2's bundle pull request changes the tokens, the lead runs it on the `bundle/crm-v2` branch after the export and pushes the copy to the same pull request |
@@ -56,6 +56,40 @@ folders, a test is not run again either when its path names outbox, sync, migrat
 idempotency, race or concurrency, or its code uses `fakeAsync`, `Timer`, `Stopwatch`, `Future.wait` or opens a drift
 database. Nothing is run again when the run did not finish, a failure is tied to no file, or more than five files
 failed.
+
+## Goldens
+crm-v2 spec 20261222-1719 section 5.8. Tool: [alchemist](https://github.com/betterment/alchemist) in CI mode only.
+
+**What is photographed.** Every required story of a shared widget, and every state of a screen, at 360 px, light,
+English, text scale 1.0. The first story also in dark, at 411 px, at 600 px, in Telugu, in Hindi (which stands for
+Marathi) and at text scale 2.0. Telugu and Hindi stories use the long names in `test/testing/fixtures.dart`. A new
+widget or screen calls `goldenSet` from `test/testing/goldens.dart` in a `<name>_golden_test.dart`; never write its
+own `goldenTest`. Images are in `goldens/` beside the test.
+
+**What they prove.** Text is drawn as blocks, so they prove layout: wrapping, overflow, size and colour. Not letters:
+those are checked in the catalogue preview and on a phone. The wrapping is measured with the app's bundled fonts.
+
+**The limit.** The check prints the count and total size and fails above 600 images or 30 MB
+(`tool/golden_rules.dart`). Raising it needs the owner's approval.
+
+**A failure** names each changed image, on the run page and on the pull request. Download the `golden-failures`
+artifact to see the old picture, the new one and the difference (locally: the `failures/` folder beside the test).
+
+**Updating, when the change is meant.** Run `flutter test --tags golden --update-goldens`, look at the changed
+images and commit them. CI mode is made to draw the same on every machine
+([alchemist](https://github.com/betterment/alchemist#about-platform-tests-vs-ci-tests)), though
+[Flutter's own pictures can differ between platforms](https://api.flutter.dev/flutter/flutter_test/LocalFileComparator-class.html).
+If GitHub fails a picture that passes on your machine, take the runner's: a failed `goldens` job also uploads
+`goldens-from-runner`, every image as that runner draws it. In the repo's root:
+
+```sh
+gh run download <run id> -n goldens-from-runner -D build/from-runner
+cp -r build/from-runner/test/. test/
+git diff --stat test
+```
+
+Look at what changed, then commit. It is the runner's drawing of the code as pushed, so check it is the change you
+meant.
 
 ## Release-build security
 crm-v2 spec 20261222-1719 section 5.5, task N6. `tool/release_security.dart` holds the rules, and two checks run them:

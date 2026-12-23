@@ -6,6 +6,8 @@
 .pub/
 build/
 coverage/
+# Diff images of a failed golden test
+test/**/failures/
 *.iml
 .idea/
 .vscode/*

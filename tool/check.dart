@@ -15,6 +15,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import 'flakes.dart';
+import 'golden_rules.dart';
 import 'import_rules.dart';
 import 'literal_rules.dart';
 import 'release_security.dart';
@@ -42,6 +43,7 @@ final Map<String, Check> checks = {
   'literals': literals,
   'secrets': secrets,
   'test': test,
+  'goldens': goldens,
   'l10n': l10n,
   'bundle': bundle,
   'drift': drift,
@@ -58,6 +60,7 @@ const groups = {
   'pre-commit': ['format', 'analyze', 'imports', 'literals', 'secrets'],
   'pre-push': [
     'test',
+    'goldens',
     'l10n',
     'bundle',
     'drift',
@@ -72,6 +75,7 @@ const groups = {
     'literals',
     'secrets',
     'test',
+    'goldens',
     'l10n',
     'bundle',
     'drift',
@@ -203,8 +207,9 @@ Future<String?> secrets() async {
   );
 }
 
-/// Unit, widget and golden tests, with the coverage floor. A failed test file
-/// is re-run once, alone (tool/flakes.dart).
+/// Unit and widget tests, with the coverage floor; golden tests are the
+/// `goldens` check. A failed test file is re-run once, alone
+/// (tool/flakes.dart).
 Future<String?> test() async {
   const reportPath = 'build/test-results.json';
   final report = File(reportPath);
@@ -213,6 +218,8 @@ Future<String?> test() async {
   final failed = await run('flutter', [
     'test',
     '--coverage',
+    '--exclude-tags',
+    'golden',
     '--file-reporter',
     'json:$reportPath',
   ]);
@@ -256,6 +263,60 @@ Future<String?> test() async {
         'tests for the lines coverage/lcov.info shows as missed.';
   }
   return null;
+}
+
+const _goldenAdvice =
+    'The diff images are in the failures/ folder beside each (CI: the '
+    'golden-failures artifact). If the change is meant, run flutter test '
+    '--tags golden --update-goldens and commit the images.';
+
+/// The golden tests, then the limit on the images (tool/golden_rules.dart).
+/// A changed picture is named here, on GitHub's run page and on the pull
+/// request; its diff images are in the test's failures/ folder.
+Future<String?> goldens() async {
+  final root = Directory.current;
+  clearGoldenFailures(root);
+  final failed = await run('flutter', ['test', '--tags', 'golden']);
+  final sizes = [for (final file in goldenImages(root)) file.lengthSync()];
+  final totals = goldenTotals(sizes);
+  print('      $totals');
+  final changed = changedGoldens(root);
+  reportGoldens(totals, changed, Platform.environment);
+  final problems = [
+    ?failed,
+    for (final path in changed) 'changed: $path',
+    if (changed.isNotEmpty) _goldenAdvice,
+    ?goldenLimitProblem(sizes),
+  ];
+  return problems.isEmpty ? null : problems.join('\n');
+}
+
+/// On GitHub: the [totals] and each [changed] golden on the run page, and an
+/// error on the pull request for each.
+void reportGoldens(
+  String totals,
+  List<String> changed,
+  Map<String, String> environment,
+) {
+  if (environment['CI'] == 'true') {
+    for (final path in changed) {
+      print('::error file=$path::golden changed: see artifact golden-failures');
+    }
+  }
+  final summary = environment['GITHUB_STEP_SUMMARY'] ?? '';
+  if (summary.isEmpty) return;
+  File(summary).writeAsStringSync(
+    [
+      totals,
+      if (changed.isNotEmpty) ...[
+        '',
+        'Changed goldens (diff images: artifact `golden-failures`):',
+        for (final path in changed) '- `$path`',
+      ],
+      '',
+    ].join('\n'),
+    mode: FileMode.append,
+  );
 }
 
 /// Names each flaky test: in this check's output, on GitHub's run page (the
