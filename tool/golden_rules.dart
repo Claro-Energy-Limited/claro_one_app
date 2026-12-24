@@ -3,6 +3,8 @@
 
 import 'dart:io';
 
+import 'literal_rules.dart';
+
 /// The most golden images the repo may hold. Raising either limit needs the
 /// owner's approval.
 const goldenImageLimit = 600;
@@ -51,6 +53,40 @@ String? goldenLimitProblem(List<int> sizes) {
   if (over.isEmpty) return null;
   return '${over.join('\n')}\nPhotograph fewer stories, or ask the owner to '
       'raise the limit.';
+}
+
+/// The one file that may draw a picture: `goldenSet`, which the catalogue's
+/// golden test calls, and whose tests carry the `golden` tag.
+const _goldenSetFile = 'widgetbook/test/testing/goldens.dart';
+
+/// Tests that take pictures by themselves. There must be none. In the app's
+/// test/ a picture is never compared on the runner or updated from it; in
+/// widgetbook/test an untagged one would run before a push, on a system that
+/// draws it differently.
+List<String> misplacedGoldenTests(Directory root) {
+  final call = RegExp(r'\b(?:goldenTest|matchesGoldenFile)\s*\(');
+  final problems = <String>[];
+  for (final folder in _testFolders) {
+    final tests = Directory('${root.path}/$folder');
+    if (!tests.existsSync()) continue;
+    for (final file in tests.listSync(recursive: true).whereType<File>()) {
+      final path = file.path
+          .substring(root.path.length + 1)
+          .replaceAll(r'\', '/');
+      if (!path.endsWith('.dart') ||
+          path == _goldenSetFile ||
+          !call.hasMatch(codeOnly(file.readAsStringSync()))) {
+        continue;
+      }
+      problems.add(
+        folder == 'test'
+            ? 'golden tests live in widgetbook/test: $path'
+            : 'only goldenSet draws pictures (add a use-case to the '
+                  'catalogue): $path',
+      );
+    }
+  }
+  return problems..sort();
 }
 
 /// The goldens the last run found changed, as paths from [root]: Flutter

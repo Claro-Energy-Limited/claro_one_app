@@ -110,6 +110,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign-in is coming soon.'**
   String get startSignInComingSoon;
+
+  /// Read aloud by TalkBack for a spinner or a skeleton while something loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get claroLoading;
+
+  /// Read aloud by TalkBack for a button while its action is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait'**
+  String get claroBusy;
 }
 
 class _AppLocalizationsDelegate

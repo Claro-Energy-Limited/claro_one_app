@@ -8,6 +8,7 @@ build/
 coverage/
 # Diff images of a failed golden test
 test/**/failures/
+widgetbook/test/**/failures/
 *.iml
 .idea/
 .vscode/*

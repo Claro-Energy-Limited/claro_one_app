@@ -96,8 +96,10 @@ const says = {
   'a flaky test, named': 'FLAKY  test/utils/seeded_flaky_test.dart',
   'a feature folder with no page': 'lib/ui/seeded: no architecture page',
   'a v2 piece with no answer': 'no answer for `selftest-new-agent`',
+  // One named picture: off the runner a few others differ by themselves.
   'a screen one pixel off its golden':
-      'changed: test/ui/start/widgets/goldens/',
+      'changed: widgetbook/test/goldens/start_screen_default.png',
+  'a golden test in the app tests': 'golden tests live in widgetbook/test',
   '601 more golden images': 'over the limit of 600',
 };
 
@@ -204,7 +206,8 @@ final List<Seed> seeds = [
   ),
   (
     name: 'a screen one pixel off its golden',
-    hook: 'pre-push',
+    // No hook draws the pictures; CI's goldens job does.
+    hook: 'ci',
     check: 'goldens',
     rule: null,
     files: {
@@ -217,10 +220,21 @@ final List<Seed> seeds = [
   (
     name: '601 more golden images',
     hook: 'pre-push',
-    check: 'goldens',
+    check: 'goldens-limit',
     rule: null,
     files: {
       for (var i = 0; i < 601; i++) 'test/seeded/goldens/$i.png': 'seeded',
+    },
+    committed: true,
+  ),
+  (
+    name: 'a golden test in the app tests',
+    hook: 'pre-push',
+    check: 'goldens-limit',
+    rule: null,
+    files: {
+      'test/seeded/seeded_golden_test.dart':
+          'void main() => matchesGoldenFile(1);\n',
     },
     committed: true,
   ),
@@ -347,7 +361,11 @@ Future<void> main(List<String> only) async {
       for (final s in passes) (seed: s, stops: false),
     ];
     for (final (:seed, :stops) in cases.where(
-      (c) => only.isEmpty || only.contains(c.seed.check),
+      // `goldens` also runs its `goldens-limit` part's seeds.
+      (c) =>
+          only.isEmpty ||
+          only.contains(c.seed.check.replaceFirst('-limit', '')) ||
+          only.contains(c.seed.check),
     )) {
       for (final MapEntry(key: path, value: text) in seed.files.entries) {
         File('$repo/$path')
@@ -368,8 +386,10 @@ Future<void> main(List<String> only) async {
         _git(repo, ['commit', '-q', '--no-verify', '-m', 'seeded']);
         r = await _run(
           repo,
-          'sh',
-          ['.githooks/pre-push'],
+          seed.hook == 'ci' ? 'dart' : 'sh',
+          seed.hook == 'ci'
+              ? ['run', 'tool/check.dart', seed.check]
+              : ['.githooks/pre-push'],
           // No GitHub run page: a seeded flake must not be listed on it.
           env: {'CHECK_BASE': base, 'GITHUB_STEP_SUMMARY': ''},
         );

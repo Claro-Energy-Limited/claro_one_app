@@ -66,7 +66,7 @@ final _noise = RegExp(
 
 /// The source without comments and with every string emptied to `''`, on the
 /// same lines.
-String _codeOnly(String source) => source.replaceAllMapped(_noise, (m) {
+String codeOnly(String source) => source.replaceAllMapped(_noise, (m) {
   final text = m[0]!;
   final lines = '\n' * '\n'.allMatches(text).length;
   return text.startsWith('/') ? lines : "''$lines";
@@ -109,7 +109,7 @@ bool _calledAt(String code, int at) {
 /// The literals in one Dart source, each as `<line> <what>`. [motion] is false
 /// for a view model, whose durations are not animations.
 List<String> literalProblems(String source, {bool motion = true}) {
-  final code = _codeOnly(source);
+  final code = codeOnly(source);
   final found = <(int, String)>{};
   void add(int at, String what) =>
       found.add(('\n'.allMatches(code.substring(0, at)).length + 1, what));

@@ -65,8 +65,8 @@ differently as a major finding.
   and iOS's 44 pt checks.
 - **All four languages** (en, hi, te, mr), from ARB keys, never a string in code. Long Telugu words must fit.
 - **Light and dark.** Colours, sizes and fonts come only from the theme, which is built from the bundle's tokens.
-- **Golden tests** for each state, and Flutter's **accessibility guideline checks** (tap target, labels, contrast)
-  in the widget tests.
+- **Golden tests:** each state is a Widgetbook use-case; the catalogue's golden test photographs it.
+- Flutter's **accessibility guideline checks** (tap target, labels, contrast) in the widget tests.
 
 ## 7. Security and privacy
 - **No secret, key, token, password or personal data** (names, phone numbers, addresses, photos of people) in code,

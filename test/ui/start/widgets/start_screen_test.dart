@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../testing/pump.dart';
+
 /// The start screen, in every language the field reads (R24): the words come
 /// from the ARB files, never from code.
 void main() {
@@ -64,10 +66,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await expectGuidelines(tester);
     handle.dispose();
   });
 }

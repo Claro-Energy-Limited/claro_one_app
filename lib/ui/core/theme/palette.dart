@@ -1,6 +1,9 @@
 import 'package:claroone/ui/core/theme/generated/claro_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// How strong a spinner's full ring is beside its moving arc, as on the web.
+const double spinnerTrackAlpha = 0.3;
+
 /// Every colour of the Claro look, light or dark. Material's `ColorScheme` is
 /// built from it; a widget reads what Material has no name for (advice, ai,
 /// ground ...) with `Theme.of(context).extension<ClaroPalette>()!`.

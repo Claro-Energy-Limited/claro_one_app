@@ -14,4 +14,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startSignInComingSoon => 'Sign-in is coming soon.';
+
+  @override
+  String get claroLoading => 'Loading';
+
+  @override
+  String get claroBusy => 'Please wait';
 }
