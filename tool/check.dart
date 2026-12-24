@@ -44,6 +44,7 @@ final Map<String, Check> checks = {
   'secrets': secrets,
   'test': test,
   'goldens': goldens,
+  'goldens-limit': goldensLimit,
   'l10n': l10n,
   'bundle': bundle,
   'drift': drift,
@@ -60,7 +61,7 @@ const groups = {
   'pre-commit': ['format', 'analyze', 'imports', 'literals', 'secrets'],
   'pre-push': [
     'test',
-    'goldens',
+    'goldens-limit',
     'l10n',
     'bundle',
     'drift',
@@ -75,7 +76,7 @@ const groups = {
     'literals',
     'secrets',
     'test',
-    'goldens',
+    'goldens-limit',
     'l10n',
     'bundle',
     'drift',
@@ -113,8 +114,18 @@ Future<void> main(List<String> args) async {
 }
 
 /// Runs a command; returns its output when it fails, null when it passes.
-Future<String?> run(String command, List<String> args, {String? hint}) async {
-  final r = await Process.run(command, args, runInShell: Platform.isWindows);
+Future<String?> run(
+  String command,
+  List<String> args, {
+  String? hint,
+  String? folder,
+}) async {
+  final r = await Process.run(
+    command,
+    args,
+    workingDirectory: folder,
+    runInShell: Platform.isWindows,
+  );
   if (r.exitCode == 0) return null;
   return [
     r.stdout,
@@ -265,28 +276,52 @@ Future<String?> test() async {
   return null;
 }
 
-const _goldenAdvice =
-    'The diff images are in the failures/ folder beside each (CI: the '
-    'golden-failures artifact). If the change is meant, run flutter test '
-    '--tags golden --update-goldens and commit the images.';
+/// What to do about a changed golden: on a laptop the diff images are on disk.
+String _goldenAdvice(Map<String, String> environment) {
+  const artifact = 'the golden-failures artifact';
+  final diffs = environment['CI'] == 'true'
+      ? artifact
+      : 'widgetbook/test/failures/ here, and in CI $artifact';
+  return 'Diff images: $diffs. Goldens are compared only on the pinned Linux '
+      'runner; if the change is meant, commit the images of the '
+      'goldens-from-runner artifact (docs/harness/README.md, Goldens).';
+}
 
-/// The golden tests, then the limit on the images (tool/golden_rules.dart).
-/// A changed picture is named here, on GitHub's run page and on the pull
-/// request; its diff images are in the test's failures/ folder.
-Future<String?> goldens() async {
-  final root = Directory.current;
-  clearGoldenFailures(root);
-  final failed = await run('flutter', ['test', '--tags', 'golden']);
+/// What holds on any machine: the images are within their limit
+/// (tool/golden_rules.dart), and no golden test is outside widgetbook/.
+/// Prints the count and size.
+({String totals, List<String> problems}) _goldenRules(Directory root) {
   final sizes = [for (final file in goldenImages(root)) file.lengthSync()];
   final totals = goldenTotals(sizes);
   print('      $totals');
+  final over = goldenLimitProblem(sizes);
+  return (totals: totals, problems: [...misplacedGoldenTests(root), ?over]);
+}
+
+/// The part of the goldens checked before a push, without drawing them.
+Future<String?> goldensLimit() async {
+  final problems = _goldenRules(Directory.current).problems;
+  return problems.isEmpty ? null : problems.join('\n');
+}
+
+/// The golden pictures, drawn and compared, then the rules above. Only the
+/// pinned Linux runner's verdict counts: another system draws the edges of a
+/// few shapes a pixel apart. A changed picture is named here, on GitHub's run
+/// page and on the pull request; its diff images are in failures/.
+Future<String?> goldens() async {
+  final root = Directory.current;
+  clearGoldenFailures(root);
+  final failed =
+      await run('flutter', ['pub', 'get'], folder: 'widgetbook') ??
+      await run('flutter', ['test', '--tags', 'golden'], folder: 'widgetbook');
+  final rules = _goldenRules(root);
   final changed = changedGoldens(root);
-  reportGoldens(totals, changed, Platform.environment);
+  reportGoldens(rules.totals, changed, Platform.environment);
   final problems = [
     ?failed,
     for (final path in changed) 'changed: $path',
-    if (changed.isNotEmpty) _goldenAdvice,
-    ?goldenLimitProblem(sizes),
+    if (changed.isNotEmpty) _goldenAdvice(Platform.environment),
+    ...rules.problems,
   ];
   return problems.isEmpty ? null : problems.join('\n');
 }
@@ -913,26 +948,20 @@ bool keepsWebBuild(Map<String, String> environment) =>
 /// [build] false skips the web build (the pre-push group). See [webBuild] and
 /// [keepsWebBuild].
 Future<String?> widgetbook({bool build = true}) async {
-  Future<String?> inside(String command, List<String> args) async {
-    final r = await Process.run(
-      command,
-      args,
-      workingDirectory: 'widgetbook',
-      runInShell: Platform.isWindows,
-    );
-    if (r.exitCode == 0) return null;
-    return [r.stdout, r.stderr].where((s) => '$s'.trim().isNotEmpty).join('\n');
-  }
-
   final steps = [
     ['flutter', 'pub', 'get'],
     ['flutter', 'analyze', '--fatal-infos', '--fatal-warnings'],
-    ['flutter', 'test'],
+    // The golden pictures are the `goldens` check, on its pinned runner.
+    ['flutter', 'test', '--exclude-tags', 'golden'],
     if (build) webBuild(Platform.environment),
   ];
   try {
     for (final step in steps) {
-      final failed = await inside(step.first, step.sublist(1));
+      final failed = await run(
+        step.first,
+        step.sublist(1),
+        folder: 'widgetbook',
+      );
       if (failed != null) {
         return 'widgetbook: ${step.join(' ')} failed:\n$failed';
       }

@@ -14,4 +14,10 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get startSignInComingSoon => 'సైన్-ఇన్ త్వరలో వస్తుంది.';
+
+  @override
+  String get claroLoading => 'లోడ్ అవుతోంది';
+
+  @override
+  String get claroBusy => 'దయచేసి వేచి ఉండండి';
 }

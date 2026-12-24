@@ -1,5 +1,7 @@
 {
   "@@locale": "te",
   "appTitle": "Claro One",
-  "startSignInComingSoon": "సైన్-ఇన్ త్వరలో వస్తుంది."
+  "startSignInComingSoon": "సైన్-ఇన్ త్వరలో వస్తుంది.",
+  "claroLoading": "లోడ్ అవుతోంది",
+  "claroBusy": "దయచేసి వేచి ఉండండి"
 }

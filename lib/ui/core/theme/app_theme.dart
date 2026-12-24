@@ -56,25 +56,49 @@ ColorScheme _scheme(Brightness brightness, ClaroPalette p) => ColorScheme(
   scrim: p.overlay,
 );
 
-/// What every button shares: the tap target, the radius and the padding.
-ButtonStyle _button({Color? foreground, BorderSide? side}) => ButtonStyle(
-  minimumSize: const WidgetStatePropertyAll(
-    Size(Space.tapTarget, Space.tapTarget),
-  ),
-  padding: const WidgetStatePropertyAll(
-    EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x2),
-  ),
-  shape: const WidgetStatePropertyAll(
-    RoundedRectangleBorder(borderRadius: _control),
-  ),
-  // Disabled keeps Material's own faded look.
-  foregroundColor: foreground == null
-      ? null
-      : WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled) ? null : foreground,
-        ),
-  side: side == null ? null : WidgetStatePropertyAll(side),
-);
+/// What every button shares (tap target, radius, padding) and its colours in
+/// every state: the one home for how a button looks. Disabled, it turns grey
+/// but stays readable in the sun (Material's faded text is under 4.5 to 1); a
+/// [ghost] one stays without a box.
+ButtonStyle _button(
+  ClaroPalette p, {
+  required Color background,
+  required Color foreground,
+  Color edge = Colors.transparent,
+  bool ghost = false,
+}) {
+  WidgetStateProperty<T> whenDisabled<T>(T disabled, T otherwise) =>
+      WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.disabled) ? disabled : otherwise,
+      );
+  return ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(
+      Size(Space.tapTarget, Space.tapTarget),
+    ),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x2),
+    ),
+    shape: const WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: _control),
+    ),
+    // The skeleton grey: the lightest one that still differs from the screen.
+    backgroundColor: whenDisabled(
+      ghost ? Colors.transparent : p.skeleton,
+      background,
+    ),
+    foregroundColor: whenDisabled(p.fgMuted, foreground),
+    side: whenDisabled(
+      BorderSide(color: ghost ? Colors.transparent : p.borderStrong),
+      BorderSide(color: edge),
+    ),
+  );
+}
+
+/// The button for what removes or closes something. Material has no button
+/// theme for it, so a widget asks here.
+ButtonStyle destructiveButtonStyle(ClaroPalette p) =>
+    _button(p, background: p.surface, foreground: p.danger, edge: p.danger);
 
 OutlineInputBorder _input(Color color, [double width = 1]) =>
     OutlineInputBorder(
@@ -84,6 +108,19 @@ OutlineInputBorder _input(Color color, [double width = 1]) =>
 
 ThemeData _theme(Brightness brightness, ClaroPalette p, String? fontPackage) {
   const panel = RoundedRectangleBorder(borderRadius: _panel);
+  final primary = _button(p, background: p.accent, foreground: p.onAccent);
+  final secondary = _button(
+    p,
+    background: p.surface,
+    foreground: p.fg,
+    edge: p.borderStrong,
+  );
+  final ghost = _button(
+    p,
+    background: Colors.transparent,
+    foreground: p.fg,
+    ghost: true,
+  );
   return ThemeData(
     brightness: brightness,
     colorScheme: _scheme(brightness, p),
@@ -123,18 +160,20 @@ ThemeData _theme(Brightness brightness, ClaroPalette p, String? fontPackage) {
     chipTheme: const ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: _control),
     ),
-    filledButtonTheme: FilledButtonThemeData(style: _button()),
-    elevatedButtonTheme: ElevatedButtonThemeData(style: _button()),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: _button(
-        foreground: p.fg,
-        side: BorderSide(color: p.borderStrong),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: _button(foreground: p.accentText),
-    ),
+    filledButtonTheme: FilledButtonThemeData(style: primary),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: secondary),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: secondary),
+    textButtonTheme: TextButtonThemeData(style: ghost),
+    // As the web's field: the surface's fill, subtle when disabled, and the
+    // control edge in both, which is all that shows where an empty field is.
     inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: WidgetStateColor.resolveWith(
+        (states) =>
+            states.contains(WidgetState.disabled) ? p.subtle : p.surface,
+      ),
+      disabledBorder: _input(p.control),
+      hintStyle: TextStyle(color: p.fgSubtle),
       border: _input(p.control),
       enabledBorder: _input(p.control),
       focusedBorder: _input(p.focus, 2),

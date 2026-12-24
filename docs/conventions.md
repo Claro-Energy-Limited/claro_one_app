@@ -94,7 +94,8 @@ lib/
 | A command name | nowhere new: it is v2's name, from the generated client | |
 | A test | the same path under `test/`, name ending `_test.dart` | `test/ui/material_receipt/view_models/receipt_view_model_test.dart` |
 | A fake for tests | `testing/fakes/` | `testing/fakes/fake_receipt_repository.dart` |
-| A golden image | beside its test, in `goldens/` | `test/ui/material_receipt/widgets/goldens/receipt_screen_offline.png` |
+| A golden image | `widgetbook/test/goldens/`, taken from the catalogue's use-case by `widgetbook/test/catalogue_golden_test.dart`, never by a golden test of its own and never under `test/`; the images are the pinned Linux runner's, compared only there and updated from its `goldens-from-runner` artifact | `widgetbook/test/goldens/receipt_screen_offline.png` |
+| A story (a state to show and photograph) | `widgetbook/lib/stories/<widget>.dart`; screens in `widgetbook/lib/screens/` | `widgetbook/lib/stories/claro_button.dart` |
 
 **Who may import whom** (checked in review, and by an import rule when the analyzer gains one):
 ```
@@ -171,8 +172,9 @@ services  ──►  generated client, drift, platform plug-ins, utils
 
 ## 5. Tests
 - `test/` mirrors `lib/` file for file; a file `x.dart` is tested by `x_test.dart`.
-- Repositories and view models: unit tests with fakes from `testing/fakes/`. Screens: widget tests plus golden tests
-  for every state (loading, empty, error, offline, no permission), light and dark, in all four languages.
+- Repositories and view models: unit tests with fakes from `testing/fakes/`. Screens: widget tests, plus a
+  Widgetbook use-case for every state (loading, empty, error, offline, no permission), which the catalogue's golden
+  test photographs, light and dark, in all four languages.
 - Drift databases: migration tests against the saved schemas in `drift_schemas/`.
 - `integration_test/`: one file per journey, named after it (`material_receipt_offline_test.dart`).
 

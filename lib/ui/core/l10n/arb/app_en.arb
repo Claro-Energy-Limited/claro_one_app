@@ -7,5 +7,13 @@
   "startSignInComingSoon": "Sign-in is coming soon.",
   "@startSignInComingSoon": {
     "description": "Start screen, under the app name, until sign-in is built."
+  },
+  "claroLoading": "Loading",
+  "@claroLoading": {
+    "description": "Read aloud by TalkBack for a spinner or a skeleton while something loads."
+  },
+  "claroBusy": "Please wait",
+  "@claroBusy": {
+    "description": "Read aloud by TalkBack for a button while its action is running."
   }
 }

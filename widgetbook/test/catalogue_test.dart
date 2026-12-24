@@ -218,6 +218,13 @@ void main() {
           ..physicalSize = const Size(1200, 1400)
           ..devicePixelRatio = 1;
         addTearDown(tester.view.reset);
+        // A spinner or a skeleton never settles; with animations off it
+        // stands still.
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
 
         // The innermost add-on hands the test the use-case's own context.
         BuildContext? inside;

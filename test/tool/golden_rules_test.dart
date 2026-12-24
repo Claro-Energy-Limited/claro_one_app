@@ -56,4 +56,25 @@ void main() {
     expect(changedGoldens(root), isEmpty);
     expect(Directory('${root.path}/test/b/goldens').listSync(), hasLength(1));
   });
+
+  test('a golden test of its own is refused, in either test folder', () {
+    final root = seedFolder({
+      'test/a/one_golden_test.dart': "void main() => goldenTest('x');",
+      'test/b_test.dart': 'final m = matchesGoldenFile(1);',
+      'test/c_test.dart': "// goldenTest(\nfinal s = 'matchesGoldenFile(';",
+      'widgetbook/test/d_test.dart': 'void main() => goldenTest();',
+      'widgetbook/test/e_test.dart': 'final m = matchesGoldenFile(1);',
+      'widgetbook/test/testing/goldens.dart': 'void f() => goldenTest();',
+      'widgetbook/test/catalogue_golden_test.dart': 'void f() => goldenSet();',
+    });
+
+    const own =
+        'only goldenSet draws pictures (add a use-case to the catalogue): ';
+    expect(misplacedGoldenTests(root), [
+      'golden tests live in widgetbook/test: test/a/one_golden_test.dart',
+      'golden tests live in widgetbook/test: test/b_test.dart',
+      '${own}widgetbook/test/d_test.dart',
+      '${own}widgetbook/test/e_test.dart',
+    ]);
+  });
 }
