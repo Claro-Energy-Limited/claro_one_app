@@ -81,9 +81,21 @@ job); update them from its artifact. Another system draws the edge of a shape th
 so no hook compares them, and `dart run tool/check.dart goldens` on Windows or macOS may fail on pictures you did not
 change. No tolerance is allowed: it would also forgive a real one-pixel change. A push still runs `goldens-limit`.
 
-**A local preview, if you want one** (optional, never a gate): a Debian container with the pinned Flutter draws what
-the runner draws closely enough to look before pushing. Run `flutter test --tags golden` in its copy of `widgetbook/`.
-Only the runner's verdict counts.
+**A local preview, if you want one** (optional, never a gate): a Debian `node:22` container with the pinned Flutter.
+Images drawn in it have passed on the runner (pull request 17's `ubuntu-24.04` run); only the runner's verdict counts.
+In the repo's root, in Git Bash or a Linux shell, after `git add` (only tracked files are copied):
+
+```sh
+export MSYS_NO_PATHCONV=1   # Git Bash only: keeps /app and /opt as they are
+docker run -d --name claro-goldens node:22 sleep infinity
+docker exec claro-goldens git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter /opt/flutter
+git ls-files -z | tar --null -T - -cf - | docker exec -i claro-goldens sh -c 'mkdir -p /app && tar -xf - -C /app'
+docker exec -w /app claro-goldens sh -c '/opt/flutter/bin/flutter pub get && cd widgetbook && /opt/flutter/bin/flutter pub get && /opt/flutter/bin/flutter test --tags golden'
+docker rm -f claro-goldens
+```
+
+To draw pictures for new stories, add `--update-goldens` to the test and, before removing the container, run
+`docker cp claro-goldens:/app/widgetbook/test/goldens/. widgetbook/test/goldens/`.
 
 **The limit.** The check prints the count and total size and fails above 600 images or 30 MB
 (`tool/golden_rules.dart`). Raising it needs the owner's approval. It also fails when a test under `test/` or

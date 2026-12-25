@@ -3,5 +3,7 @@
   "appTitle": "Claro One",
   "startSignInComingSoon": "साइन-इन लवकरच येत आहे.",
   "claroLoading": "लोड होत आहे",
-  "claroBusy": "कृपया थांबा"
+  "claroBusy": "कृपया थांबा",
+  "claroStepOf": "{total} पैकी टप्पा {step}",
+  "claroStepDone": "पूर्ण झाले"
 }

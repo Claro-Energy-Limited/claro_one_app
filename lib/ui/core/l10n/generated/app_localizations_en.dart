@@ -20,4 +20,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get claroBusy => 'Please wait';
+
+  @override
+  String claroStepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get claroStepDone => 'Done';
 }

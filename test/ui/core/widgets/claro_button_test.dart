@@ -8,15 +8,6 @@ import '../../../testing/pump.dart';
 
 const _reason = 'Fix the two items marked Not OK first.';
 
-/// The colour [text] is drawn in.
-Color _textColour(WidgetTester tester, String text) => tester
-    .widget<RichText>(
-      find.descendant(of: find.text(text), matching: find.byType(RichText)),
-    )
-    .text
-    .style!
-    .color!;
-
 /// The colour of the button's box.
 Color _fill(WidgetTester tester) => tester
     .widget<Material>(
@@ -216,12 +207,12 @@ void main() {
         expect(fill.a, ghost ? 0 : 1, reason: variant.name);
         if (!ghost) expect(fill, isNot(screen), reason: variant.name);
         expectReadable(
-          _textColour(tester, 'Save'),
+          textColour(tester, 'Save'),
           ghost ? screen : fill,
           what: '${variant.name} label',
         );
         expectReadable(
-          _textColour(tester, _reason),
+          textColour(tester, _reason),
           screen,
           what: '${variant.name} reason',
         );
@@ -232,7 +223,7 @@ void main() {
       for (final variant in ClaroButtonVariant.values) {
         await pumpInApp(tester, button(variant: variant), dark: dark);
         await tester.pumpAndSettle();
-        final before = (_fill(tester), _textColour(tester, 'Save'));
+        final before = (_fill(tester), textColour(tester, 'Save'));
 
         await pumpInApp(
           tester,
@@ -242,7 +233,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          (_fill(tester), _textColour(tester, 'Save')),
+          (_fill(tester), textColour(tester, 'Save')),
           before,
           reason: variant.name,
         );

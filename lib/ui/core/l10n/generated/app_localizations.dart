@@ -122,6 +122,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please wait'**
   String get claroBusy;
+
+  /// Read aloud by TalkBack for a step of ClaroSteps. The hi, te and mr wording needs a native reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String claroStepOf(int step, int total);
+
+  /// Read aloud by TalkBack for a step of ClaroSteps that is finished. The hi, te and mr wording needs a native reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get claroStepDone;
 }
 
 class _AppLocalizationsDelegate
