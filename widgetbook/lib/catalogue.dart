@@ -1,9 +1,15 @@
 import 'package:claroone_widgetbook/screens/start_screen.dart';
 import 'package:claroone_widgetbook/stories/claro_button.dart';
+import 'package:claroone_widgetbook/stories/claro_checkbox.dart';
 import 'package:claroone_widgetbook/stories/claro_input.dart';
+import 'package:claroone_widgetbook/stories/claro_radio_group.dart';
+import 'package:claroone_widgetbook/stories/claro_segmented_control.dart';
+import 'package:claroone_widgetbook/stories/claro_select.dart';
 import 'package:claroone_widgetbook/stories/claro_skeleton.dart';
 import 'package:claroone_widgetbook/stories/claro_spinner.dart';
 import 'package:claroone_widgetbook/stories/claro_status_pill.dart';
+import 'package:claroone_widgetbook/stories/claro_steps.dart';
+import 'package:claroone_widgetbook/stories/claro_switch.dart';
 import 'package:widgetbook/widgetbook.dart';
 
 // THE CATALOGUE (crm-v2 spec 20261222-1719, section 5.8).
@@ -35,6 +41,12 @@ final List<WidgetbookNode> directories = [
       claroButtonComponent,
       claroInputComponent,
       claroStatusPillComponent,
+      claroCheckboxComponent,
+      claroRadioGroupComponent,
+      claroSwitchComponent,
+      claroSelectComponent,
+      claroSegmentedControlComponent,
+      claroStepsComponent,
     ],
   ),
 ];

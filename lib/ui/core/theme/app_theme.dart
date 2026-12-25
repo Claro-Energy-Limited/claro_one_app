@@ -100,6 +100,93 @@ ButtonStyle _button(
 ButtonStyle destructiveButtonStyle(ClaroPalette p) =>
     _button(p, background: p.surface, foreground: p.danger, edge: p.danger);
 
+/// A checkbox: the web's inverse box with a tick when ticked, an edge when not.
+CheckboxThemeData _checkbox(ClaroPalette p) => CheckboxThemeData(
+  fillColor: WidgetStateProperty.resolveWith((states) {
+    final disabled = states.contains(WidgetState.disabled);
+    if (states.contains(WidgetState.selected)) {
+      return disabled ? p.fgMuted : p.inverse;
+    }
+    return disabled ? p.subtle : p.surface;
+  }),
+  checkColor: WidgetStatePropertyAll(p.fgInverse),
+  side: WidgetStateBorderSide.resolveWith(
+    (states) => BorderSide(
+      width: 2,
+      color: states.contains(WidgetState.selected)
+          ? Colors.transparent
+          : p.control,
+    ),
+  ),
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(ClaroRadius.control / 2)),
+  ),
+);
+
+/// A radio: an edge, filled with the text's colour when chosen.
+RadioThemeData _radio(ClaroPalette p) => RadioThemeData(
+  fillColor: WidgetStateProperty.resolveWith(
+    (states) => states.contains(WidgetState.selected) ? p.fg : p.control,
+  ),
+);
+
+/// A switch: red when on. Off, its track and thumb keep an edge that shows in
+/// the sun. Disabled, it turns grey.
+SwitchThemeData _switch(ClaroPalette p) {
+  WidgetStateProperty<Color> colour({
+    required Color on,
+    required Color off,
+    required Color disabledOn,
+    required Color disabledOff,
+  }) => WidgetStateProperty.resolveWith((states) {
+    final selected = states.contains(WidgetState.selected);
+    if (states.contains(WidgetState.disabled)) {
+      return selected ? disabledOn : disabledOff;
+    }
+    return selected ? on : off;
+  });
+  return SwitchThemeData(
+    trackColor: colour(
+      on: p.accent,
+      off: p.surface,
+      disabledOn: p.fgMuted,
+      disabledOff: p.subtle,
+    ),
+    thumbColor: colour(
+      on: p.onAccent,
+      off: p.control,
+      disabledOn: p.surface,
+      disabledOff: p.borderStrong,
+    ),
+    trackOutlineColor: colour(
+      on: Colors.transparent,
+      off: p.control,
+      disabledOn: Colors.transparent,
+      disabledOff: p.borderStrong,
+    ),
+  );
+}
+
+/// A segmented control: the choice is filled with the inverse colour, which
+/// reads in the sun where a raised white on grey does not.
+SegmentedButtonThemeData _segmented(ClaroPalette p) => SegmentedButtonThemeData(
+  style: ButtonStyle(
+    backgroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected) ? p.inverse : p.surface,
+    ),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.selected) ? p.fgInverse : p.fg,
+    ),
+    side: WidgetStatePropertyAll(BorderSide(color: p.control)),
+    shape: const WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: _control),
+    ),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: Space.x2, vertical: Space.x3),
+    ),
+  ),
+);
+
 OutlineInputBorder _input(Color color, [double width = 1]) =>
     OutlineInputBorder(
       borderRadius: _control,
@@ -160,6 +247,10 @@ ThemeData _theme(Brightness brightness, ClaroPalette p, String? fontPackage) {
     chipTheme: const ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: _control),
     ),
+    checkboxTheme: _checkbox(p),
+    radioTheme: _radio(p),
+    switchTheme: _switch(p),
+    segmentedButtonTheme: _segmented(p),
     filledButtonTheme: FilledButtonThemeData(style: primary),
     elevatedButtonTheme: ElevatedButtonThemeData(style: secondary),
     outlinedButtonTheme: OutlinedButtonThemeData(style: secondary),

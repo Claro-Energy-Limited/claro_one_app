@@ -10,20 +10,21 @@ import 'package:material_ui/material_ui.dart';
 /// closes something (always behind a confirm).
 enum ClaroButtonVariant { primary, secondary, ghost, destructive }
 
-/// Why a button cannot be used: one sentence, already translated, that says
-/// why and what to do. A disabled button always has one.
+/// Why a control cannot be used: one sentence, already translated, that says
+/// why and what to do. A disabled button, checkbox, switch or select always
+/// has one.
 final class ClaroDisabledReason {
-  /// The button draws it underneath. The usual choice.
+  /// The control draws it underneath. The usual choice.
   new shownHere(this.text)
     : isShown = true,
-      assert(text.trim().isNotEmpty, 'A disabled button says why.');
+      assert(text.trim().isNotEmpty, 'A disabled control says why.');
 
   /// The screen already shows these words (a field's error, a notice): the
-  /// button does not repeat them, and TalkBack still reads them with it. The
+  /// control does not repeat them, and TalkBack still reads them with it. The
   /// web's `reasonId`.
   new saidElsewhere(this.text)
     : isShown = false,
-      assert(text.trim().isNotEmpty, 'A disabled button says why.');
+      assert(text.trim().isNotEmpty, 'A disabled control says why.');
 
   final String text;
   final bool isShown;

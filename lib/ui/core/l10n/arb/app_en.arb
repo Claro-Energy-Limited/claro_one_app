@@ -15,5 +15,21 @@
   "claroBusy": "Please wait",
   "@claroBusy": {
     "description": "Read aloud by TalkBack for a button while its action is running."
+  },
+  "claroStepOf": "Step {step} of {total}",
+  "@claroStepOf": {
+    "description": "Read aloud by TalkBack for a step of ClaroSteps. The hi, te and mr wording needs a native reader.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "claroStepDone": "Done",
+  "@claroStepDone": {
+    "description": "Read aloud by TalkBack for a step of ClaroSteps that is finished. The hi, te and mr wording needs a native reader."
   }
 }

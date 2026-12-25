@@ -49,6 +49,64 @@ void expectReadable(Color text, Color background, {required String what}) {
   expect(ratio, greaterThanOrEqualTo(4.5), reason: what);
 }
 
+/// The colour [text] is drawn in.
+Color textColour(WidgetTester tester, String text) => tester
+    .widget<RichText>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    )
+    .text
+    .style!
+    .color!;
+
+/// [expectReadable] for each of [texts], drawn on [background].
+void expectTextsReadable(
+  WidgetTester tester,
+  List<String> texts,
+  Color background,
+) {
+  for (final text in texts) {
+    expectReadable(textColour(tester, text), background, what: text);
+  }
+}
+
+/// Light and dark: [texts] of the disabled [child] are readable on the screen,
+/// and the two colours of its control's mark, which [mark] picks from the
+/// theme, differ enough to see.
+void testDisabledReadable(
+  Widget child,
+  List<String> texts, {
+  required (Color, Color) Function(ThemeData, Set<WidgetState>) mark,
+}) {
+  for (final dark in [false, true]) {
+    testWidgets('disabled is readable, ${dark ? 'dark' : 'light'}', (
+      tester,
+    ) async {
+      await pumpInApp(tester, child, dark: dark);
+      final theme = Theme.of(tester.element(find.byWidget(child)));
+
+      expectTextsReadable(tester, texts, theme.scaffoldBackgroundColor);
+      final (on, under) = mark(theme, {
+        WidgetState.disabled,
+        WidgetState.selected,
+      });
+      expectReadable(on, under, what: 'disabled mark');
+    });
+  }
+}
+
+/// Long Telugu words, the hard case for a layout.
+final String longTelugu = 'తెలంగాణ రాష్ట్ర ప్రాజెక్టు ' * 4;
+
+/// Long Hindi words.
+final String longHindi = 'महाराष्ट्र सौर कृषि पंप योजना ' * 4;
+
+/// Fails if [child] overflows on a 360 dp phone at text 2.0.
+Future<void> expectFits(WidgetTester tester, Widget child) async {
+  useSmallPhone(tester);
+  await pumpInApp(tester, SingleChildScrollView(child: child), textScale: 2);
+  expect(tester.takeException(), isNull);
+}
+
 /// Flutter's accessibility guidelines on what is shown: tap targets on both
 /// platforms, labelled targets and text contrast.
 Future<void> expectGuidelines(WidgetTester tester) async {

@@ -20,4 +20,12 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get claroBusy => 'దయచేసి వేచి ఉండండి';
+
+  @override
+  String claroStepOf(int step, int total) {
+    return '$totalలో $stepవ దశ';
+  }
+
+  @override
+  String get claroStepDone => 'పూర్తయింది';
 }
